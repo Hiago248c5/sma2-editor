@@ -1,0 +1,1570 @@
+<!DOCTYPE html>
+<html lang="en-US"><head><meta charset="utf-8">
+<title>Editor de fases SMA2</title>
+<meta name="claude:search" content="Editor de fases para Super Mario Advance 2 (GBA), no estilo do Lunar Magic, para PC e celular. A pessoa abre a própria ROM, coloca, move e apaga blocos e sprites, troca a música, o tempo e as cores da fase, e salva uma ROM nova. Tela com céu azul, colinas e chão de terra, com a fase desenhada em pixels.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:light dark;--sky:light-dark(#8fc7ff,#14224a);--hill:light-dark(#5fbf86,#1f5a52);--hill2:light-dark(#9fe0c0,#1a3f55);--dirt:light-dark(#f7d9a0,#3a2616);--dirt2:light-dark(#fff1d0,#4d3420);--grass:#1fa24a;--ink:light-dark(#2a1808,#fdeed2);--line:light-dark(#8a5522,#8d6238);--red:#d62a1e}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+html,body{height:100%;margin:0}
+body{background:var(--sky);color:var(--ink);font:500 16px/1.4 Fredoka,"Trebuchet MS",sans-serif;overflow:hidden}
+button,select,input,.file{font:inherit;color:inherit;min-height:44px;border:2px solid var(--line);border-radius:10px;background:var(--dirt2);padding:0 12px}
+button,.file{cursor:pointer}button:disabled{opacity:.4;cursor:default}
+:focus-visible{outline:3px solid #0a5cff;outline-offset:2px}.main{background:var(--red);border-color:#7d120a;color:#fff}
+#start{height:100%;overflow:auto;display:grid;grid-template-rows:1fr auto;text-align:center}
+#start svg{display:block;overflow:visible;width:100%;height:clamp(200px,42vh,420px)}
+#hello{position:relative;z-index:1;padding:32px 16px 0;align-self:center}h1{font-size:clamp(34px,7vw,52px);line-height:1.05;margin:0 0 12px;font-weight:600}
+#hello p{max-width:34em;margin:0 auto 18px}#hello .row{display:flex;flex-wrap:wrap;gap:12px;justify-content:center}
+.file{display:inline-flex;align-items:center;font-size:18px;padding:0 22px;min-height:52px}.file:focus-within{outline:3px solid #0a5cff;outline-offset:2px}.file input{position:absolute;opacity:0;width:1px;min-height:0;height:1px}
+#app{height:100%;display:grid;grid-template:auto minmax(0,1fr) auto minmax(190px,40%)/minmax(0,1fr);grid-template-areas:"bar" "view" "tools" "panel"}
+#bar{grid-area:bar;display:flex;flex-wrap:wrap;gap:6px;padding:8px;background:var(--dirt);border-bottom:2px solid var(--line)}
+#level{flex:1 1 170px}#bar button{padding:0 11px;flex:none}
+#view{grid-area:view;overflow:auto;overscroll-behavior:contain;position:relative}
+#stage{position:relative;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}#stage canvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated}
+#stage.put{cursor:crosshair}
+#tools{grid-area:tools;display:flex;align-items:center;gap:6px;padding:6px 8px;min-height:58px;background:var(--dirt);border-top:8px solid var(--grass);overflow-x:auto}
+#tools b{flex:1 1 90px;font-weight:600;line-height:1.15;overflow:hidden;max-height:2.4em}#tools button{flex:none;padding:0 10px}
+#panel{grid-area:panel;display:flex;flex-direction:column;background:var(--dirt);min-height:0}
+#tabs{display:flex;gap:6px;padding:4px 8px}#tabs button{flex:1;padding:0 6px}#tabs [aria-selected=true]{background:var(--grass);border-color:#0c5525;color:#fff}
+.find{display:flex;gap:10px;padding:4px 8px;align-items:center}.find input[type=search]{flex:1}.find label{display:flex;align-items:center;gap:6px;font-size:14px;line-height:1.15;flex:0 1 auto}
+input[type=checkbox]{width:22px;min-height:22px;height:22px;flex:none;margin:0}
+#list{flex:1;overflow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(98px,1fr));grid-auto-rows:max-content;gap:6px;padding:6px 8px 12px}
+#list button{display:grid;grid-template-rows:48px auto;justify-items:center;align-items:center;gap:4px;padding:5px 4px;font-size:13px;line-height:1.15}
+#list button[aria-pressed=true]{background:var(--grass);border-color:#0c5525;color:#fff}#list .none{opacity:.45}#list canvas{max-width:84px;max-height:48px;image-rendering:pixelated}
+#list i{width:100%;height:48px;border-radius:6px;background:#7fb0ea;display:grid;place-items:center;font-style:normal;color:#10203a}
+#fields{flex:1;overflow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));grid-auto-rows:max-content;gap:10px;padding:8px 8px 16px}#fields label{display:grid;gap:3px;font-size:14px}#fields select{font-size:16px;width:100%}
+#fields p{grid-column:1/-1;margin:0;font-size:14px}
+#game{position:fixed;inset:0;z-index:8;display:grid;grid-template-rows:auto minmax(0,1fr);background:#000}#game>div{display:flex;gap:10px;align-items:center;padding:8px;background:var(--dirt);border-bottom:2px solid var(--line)}#game p{flex:1;margin:0;font-size:14px;line-height:1.2}#game iframe{width:100%;height:100%;border:0;display:block}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);width:max-content;max-width:min(92vw,460px);background:#2a1808;color:#fff;padding:12px 18px;border-radius:12px;z-index:9}
+#wait{position:absolute;inset:0;margin:auto;width:max-content;height:max-content;max-width:90%;background:#2a1808;color:#fff;border-radius:12px;padding:14px 20px;z-index:5;grid-area:view;position:relative}
+@media(max-width:560px){#level{flex-basis:calc(100% - 130px);order:-2}#play{order:-1}#save{margin-left:auto}#tools{flex-wrap:wrap}#tools b{flex-basis:100%}#tools button{flex:1}}
+@media(min-width:860px){#app{grid-template:auto minmax(0,1fr) auto/340px minmax(0,1fr);grid-template-areas:"bar bar" "panel view" "panel tools"}#panel{border-right:2px solid var(--line);padding-top:6px}}
+#marks{flex:1;overflow:auto;display:flex;flex-direction:column;gap:8px;padding:8px 8px 16px}#marks label{display:grid;gap:3px;font-size:14px}#marks p{margin:0;font-size:14px}#marks>.row{display:flex;gap:8px;justify-content:flex-start;margin:0}#marks .item{text-align:left;padding:8px 12px;flex:none}#marks .item[aria-pressed=true]{background:var(--grass);border-color:#0c5525;color:#fff}
+dialog{color:var(--ink);background:var(--dirt);border:2px solid var(--line);border-radius:14px;padding:16px;width:min(94vw,560px);max-height:88vh;overflow:auto}dialog::backdrop{background:rgba(20,10,0,.55)}
+dialog h2{margin:0 0 12px;font-size:20px;font-weight:600}dialog h3{margin:18px 0 8px;font-size:15px;font-weight:600}dialog p{margin:0 0 10px}dialog .end{display:flex;gap:8px;justify-content:flex-end;margin-top:14px}
+dialog input,dialog select,dialog textarea{width:100%;font-size:16px}dialog textarea{color:inherit;border:2px solid var(--line);border-radius:10px;background:var(--dirt2);padding:10px;font-family:Consolas,Menlo,monospace;white-space:pre;overflow-x:auto;resize:vertical;margin-top:8px}
+#menu .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(136px,1fr));gap:8px}#menu .grid button{line-height:1.15;padding:4px 8px}#menu .grid label{display:flex;align-items:center;gap:8px;min-height:44px;line-height:1.15}#menu .grid input{width:22px}
+#info ul{margin:0;padding-left:20px}#info li{margin:6px 0}#many[aria-pressed=true]{background:var(--grass);color:#fff}.tongue{display:inline-flex;gap:10px;align-items:center;margin-top:18px}
+</style></head><body>
+<main id="start"><div id="hello"><h1>Editor de fases SMA2</h1>
+<p>Abra a sua ROM do Super Mario Advance 2, versão USA. O arquivo fica só neste aparelho, e o original não muda.</p>
+<div class="row"><label class="file main">Abrir ROM<input type="file" id="file" accept=".gba,.zip,.bin,application/octet-stream,application/zip"></label><button id="resume" hidden>Continuar de onde parei</button></div><p id="msg" role="status"></p><label class="tongue"><span>Idioma</span><select class="lang"></select></label></div>
+<svg viewBox="0 0 1200 420" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+<g fill="#fff" opacity=".85"><path d="M130 90q0-34 40-34 18-34 58-22 44-12 54 26 40 2 36 32z"/><path d="M850 60q0-26 32-26 14-26 46-17 34-9 43 20 31 2 28 23z"/></g>
+<g fill="var(--hill2)"><path d="M-40 420V240a110 110 0 0 1 220 0v180zM330 420V170a120 120 0 0 1 240 0v250zM880 420V200a130 130 0 0 1 260 0v220z"/></g>
+<g fill="var(--hill)"><path d="M150 420V280a105 105 0 0 1 210 0v140zM600 420V230a130 130 0 0 1 260 0v190zM1080 420V300a100 100 0 0 1 200 0v120z"/></g>
+<g fill="#fff" opacity=".4"><ellipse cx="230" cy="260" rx="10" ry="20"/><ellipse cx="285" cy="300" rx="10" ry="20"/><ellipse cx="700" cy="200" rx="12" ry="24"/><ellipse cx="770" cy="250" rx="12" ry="24"/><ellipse cx="690" cy="300" rx="12" ry="24"/></g>
+<g stroke="#2a1808" stroke-width="4"><path d="M400 372V268h110v104z" fill="#f0a43a"/><path d="M400 320h110M455 268v104" /><path d="M912 372V292h92v80z" fill="#28b45a"/><path d="M898 258h120v36H898z" fill="#3fd472"/></g><path d="M924 296v74M912 262v28" stroke="#b9ffd0" stroke-width="10"/>
+<path d="M0 370h1200v50H0z" fill="var(--dirt)"/><path d="M0 366h1200v16q-15 14-30 0t-30 0-30 0-30 0-30 0-30 0-30 0-30 0-30 0-30 0-30 0-30 0-30 0-30 0-30 0-30 0-30 0-30 0-30 0-30 0-30 0-30 0-30 0-30 0-30 0-30 0-30 0-30 0-30 0-30 0-30 0-30 0-30 0-30 0-30 0-30 0-30 0-30 0-30 0-30 0z" fill="var(--grass)" stroke="#2a1808" stroke-width="4"/></svg></main>
+<div id="app" hidden>
+<div id="bar"><select id="level" aria-label="Fase"></select><button id="undo" aria-label="Desfazer" title="Desfazer (Ctrl+Z)">↶</button><button id="redo" aria-label="Refazer" title="Refazer (Ctrl+Y)">↷</button><button id="out" aria-label="Diminuir zoom">−</button><button id="in" aria-label="Aumentar zoom">+</button><button id="play">▶ Testar</button><button id="more" aria-label="Mais funções">☰</button><button id="save" class="main">Salvar ROM</button></div>
+<div id="view"><div id="stage"><canvas id="base"></canvas><canvas id="top" role="img" aria-label="Desenho da fase"></canvas></div></div><div id="wait" role="status" hidden>Preparando o jogo…</div>
+<div id="tools"></div>
+<div id="panel"><div id="tabs" role="tablist"><button role="tab" data-t="b">Blocos</button><button role="tab" data-t="s">Sprites</button><button role="tab" data-t="f">Fase</button><button role="tab" data-t="e">Entradas</button></div>
+<div class="find"><input type="search" id="find" placeholder="Procurar" aria-label="Procurar"><label id="fitbox"><input type="checkbox" id="fit" checked>Só os que combinam</label><select id="layer" aria-label="Camada"><option value="0">Camada 1</option><option value="1">Camada 2</option></select></div><div id="list"></div><div id="fields" hidden></div><div id="marks" hidden></div></div></div>
+<dialog id="menu"></dialog><dialog id="info"></dialog>
+<dialog id="ask"><form method="dialog"><h2></h2><label><p></p><input autocomplete="off" spellcheck="false"></label><div class="end"><button value="">Cancelar</button><button value="ok" class="main">OK</button></div></form></dialog>
+<dialog id="msgs"><h2>Mensagens do jogo</h2><select aria-label="Mensagem"></select><textarea rows="8" spellcheck="false" aria-label="Texto da mensagem"></textarea><p>Até 8 linhas de 24 letras. Itens com b são a segunda versão da mesma mensagem.</p><div class="end"><button id="msgclose">Fechar</button><button id="msgok" class="main">Aplicar</button></div></dialog>
+<div id="game" role="dialog" aria-label="Teste da fase" hidden><div><p id="gametext"></p><button id="stopgame" class="main">Fechar</button></div></div>
+<div id="toast" role="alert" hidden></div>
+<script id="nucleo">
+// Núcleo da versão web: o mesmo do programa de PC (src/Gba.cs, Level.cs, LevelView.cs, SpriteView.cs).
+// Roda na página (ler e gravar a ROM) e num Worker (desenhar com o código da própria ROM).
+'use strict';
+const G = 0x03002340, STATE = G + 0x1C58, BASE = 0x08000000, HEADER = 7, LEVELS = 512;
+
+// ---------- emulador mínimo de GBA, sem som e sem vídeo ----------
+function Gba(romBytes) {
+  const rom = romBytes, rom16 = new Uint16Array(rom.buffer, rom.byteOffset, rom.length >> 1), rom32 = new Int32Array(rom.buffer, rom.byteOffset, rom.length >> 2);
+  const ew = new Uint8Array(0x40000), ew16 = new Uint16Array(ew.buffer), ew32 = new Int32Array(ew.buffer);
+  const iw = new Uint8Array(0x8000), iw16 = new Uint16Array(iw.buffer), iw32 = new Int32Array(iw.buffer);
+  const io = new Uint8Array(0x400), pal = new Uint8Array(0x400), vram = new Uint8Array(0x18000), oam = new Uint8Array(0x400);
+  const R = new Int32Array(16), bSp = new Int32Array(32), bLr = new Int32Array(32), bSpsr = new Int32Array(32), dma = new Int32Array(8), io32 = new Int32Array(io.buffer);
+  const hookMap = new Uint8Array(0x200000), LINE = 420, IRQ_RETURN = 0x138;
+  let N = false, Z = false, C = false, V = false, T = false, irqOff = false, mode = 0x1F, spsr = 0, halted = false, branched = false, budget = LINE, vcount = 0, sc = false;
+  const self = { rom, ew, iw, io, pal, vram, R, hookMap, frame: 0, hook: null, onWrite: null, R8, R16, R32, W8, W16, W32, save, load, runFrames, runUntil };
+  const fail = m => { throw new Error(m); };
+
+  io[0x130] = 0xFF; io[0x131] = 3; io[0x89] = 2;
+  R[13] = 0x03007F00; bSp[0x12] = 0x03007FA0; bSp[0x13] = 0x03007FE0; R[15] = BASE;
+
+  function save() { return { m: [ew, iw, io, pal, vram, oam, R, bSp, bLr, bSpsr, dma].map(a => a.slice()), f: [N, Z, C, V, T, irqOff, mode, spsr, halted, budget, vcount] }; }
+  function load(s) { [ew, iw, io, pal, vram, oam, R, bSp, bLr, bSpsr, dma].forEach((a, i) => a.set(s.m[i])); [N, Z, C, V, T, irqOff, mode, spsr, halted, budget, vcount] = s.f; }
+
+  // memória
+  const vo = a => { a &= 0x1FFFF; return a >= 0x18000 ? a - 0x8000 : a; };
+  function R8(a) {
+    switch (a >>> 24) {
+      case 2: return ew[a & 0x3FFFF];
+      case 3: return iw[a & 0x7FFF];
+      case 4: return ioRead(a & 0xFFFFFF);
+      case 5: return pal[a & 0x3FF];
+      case 6: return vram[vo(a)];
+      case 7: return oam[a & 0x3FF];
+      case 13: return (a & 1) ^ 1;                 // EEPROM: sempre pronta e vazia
+      case 8: case 9: case 10: case 11: case 12: a &= 0x1FFFFFF; return a < rom.length ? rom[a] : 0;
+      case 14: return 0xFF;
+    }
+    return 0;
+  }
+  function R16(a) {
+    a &= ~1;
+    switch (a >>> 24) {
+      case 2: return ew16[(a & 0x3FFFF) >> 1];
+      case 3: return iw16[(a & 0x7FFF) >> 1];
+      case 8: case 9: return rom16[(a & 0x1FFFFFF) >> 1] | 0;
+    }
+    return R8(a) | R8(a + 1) << 8;
+  }
+  function R32(a) {
+    a &= ~3;
+    switch (a >>> 24) {
+      case 2: return ew32[(a & 0x3FFFF) >> 2];
+      case 3: return iw32[(a & 0x7FFF) >> 2];
+      case 8: case 9: return rom32[(a & 0x1FFFFFF) >> 2] | 0;
+    }
+    return R16(a) | R16(a + 2) << 16;
+  }
+  function W8(a, v) {
+    switch (a >>> 24) {
+      case 2: ew[a & 0x3FFFF] = v; if (self.onWrite) self.onWrite(a & 0x3FFFF); break;
+      case 3: iw[a & 0x7FFF] = v; break;
+      case 4: ioWrite(a & 0xFFFFFF, v & 255); break;
+      case 5: pal[a & 0x3FE] = v; pal[(a & 0x3FE) + 1] = v; break;
+      case 6: { const o = vo(a & ~1); vram[o] = v; vram[o + 1] = v; break; }
+    }
+  }
+  function W16(a, v) {
+    a &= ~1; let o;
+    switch (a >>> 24) {
+      case 2: ew16[(a & 0x3FFFF) >> 1] = v; break;
+      case 3: iw16[(a & 0x7FFF) >> 1] = v; break;
+      case 4: ioWrite(a & 0xFFFFFF, v & 255); ioWrite((a & 0xFFFFFF) + 1, v >> 8 & 255); break;
+      case 5: o = a & 0x3FF; pal[o] = v; pal[o + 1] = v >> 8; break;
+      case 6: o = vo(a); vram[o] = v; vram[o + 1] = v >> 8; break;
+      case 7: o = a & 0x3FF; oam[o] = v; oam[o + 1] = v >> 8; break;
+    }
+  }
+  function W32(a, v) {
+    a &= ~3;
+    if (a >>> 24 === 3) iw32[(a & 0x7FFF) >> 2] = v;
+    else if (a >>> 24 === 2) ew32[(a & 0x3FFFF) >> 2] = v;
+    else { W16(a, v); W16(a + 2, v >>> 16); }
+  }
+  function ioRead(a) {
+    if (a === 4) return io[4] & 0xF8 | (vcount >= 160 && vcount < 227 ? 1 : 0) | (budget < 90 ? 2 : 0) | (vcount === io[5] ? 4 : 0);
+    if (a === 6) return vcount;
+    return a < 0x400 ? io[a] : 0;
+  }
+  function ioWrite(a, v) {
+    if (a >= 0x400 || a === 0x130 || a === 0x131 || a === 6 || a === 7) return;
+    if (a === 0x202 || a === 0x203) { io[a] &= ~v; return; }
+    if (a === 0x301) { halted = true; return; }
+    const old = io[a]; io[a] = v;
+    if (a >= 0xB0 && a <= 0xDF && (a - 0xB0) % 12 === 11 && v & 0x80 && !(old & 0x80)) {
+      const ch = (a - 0xB0) / 12 | 0, b = 0xB0 + ch * 12;
+      dma[ch * 2] = io32[b >> 2]; dma[ch * 2 + 1] = io32[(b >> 2) + 1];
+      if (!(v & 0x30)) runDma(ch);
+    }
+  }
+  function runDma(ch) {
+    const b = 0xB0 + ch * 12; let s = dma[ch * 2], d = dma[ch * 2 + 1]; const d0 = d;
+    let n = io[b + 8] | io[b + 9] << 8; const c = io[b + 10] | io[b + 11] << 8;
+    if (!n) n = ch === 3 ? 0x10000 : 0x4000;
+    const size = c & 0x400 ? 4 : 2, da = c >> 5 & 3, sa = c >> 7 & 3, ds = da === 1 ? -size : da === 2 ? 0 : size, ss = sa === 1 ? -size : sa === 2 ? 0 : size;
+    for (let i = 0; i < n; i++) { if (size === 4) W32(d, R32(s)); else W16(d, R16(s)); s = s + ss | 0; d = d + ds | 0; }
+    dma[ch * 2] = s; dma[ch * 2 + 1] = da === 3 ? d0 : d;
+    if (!(c & 0x200) || !(c & 0x3000)) io[b + 11] &= 0x7F;
+    if (c & 0x4000) raise(8 + ch);
+  }
+
+  // tempo e interrupções
+  function raise(bit) { io[0x202 + (bit >> 3)] |= 1 << (bit & 7); }
+  function nextLine() {
+    budget += LINE;
+    if (++vcount === 228) vcount = 0;
+    if (vcount === 160) {
+      self.frame++;
+      if (io[4] & 8) raise(0);
+      for (let ch = 0; ch < 4; ch++) if ((io[0xB0 + ch * 12 + 11] & 0xB0) === 0x90) runDma(ch);
+    }
+    if (io[4] & 0x20 && vcount === io[5]) raise(2);
+  }
+  function checkIrq() {
+    if (!((io[0x200] & io[0x202]) | (io[0x201] & io[0x203] & 0x3F))) return;
+    halted = false;
+    if (irqOff || !(io[0x208] & 1)) return;
+    const cp = getCpsr(), ret = R[15] + 4;
+    switchMode(0x12); spsr = cp; R[14] = ret; T = false; irqOff = true;
+    const sp = R[13] - 24; R[13] = sp;
+    for (let i = 0; i < 4; i++) W32(sp + i * 4, R[i]);
+    W32(sp + 16, R[12]); W32(sp + 20, R[14]);
+    R[0] = 0x04000000; R[14] = IRQ_RETURN; R[15] = R32(0x03007FFC) & ~3;
+  }
+  function getCpsr() { return (N ? 1 << 31 : 0) | (Z ? 1 << 30 : 0) | (C ? 1 << 29 : 0) | (V ? 1 << 28 : 0) | (irqOff ? 0x80 : 0) | (T ? 0x20 : 0) | mode; }
+  function setCpsr(v) { switchMode(v & 0x1F | 0x10); N = v < 0; Z = !!(v >> 30 & 1); C = !!(v >> 29 & 1); V = !!(v >> 28 & 1); irqOff = !!(v & 0x80); T = !!(v & 0x20); }
+  function switchMode(m) {
+    const a = mode === 0x1F ? 0x10 : mode, b = m === 0x1F ? 0x10 : m;
+    if (a !== b) { bSp[a] = R[13]; bLr[a] = R[14]; bSpsr[a] = spsr; R[13] = bSp[b]; R[14] = bLr[b]; spsr = bSpsr[b]; }
+    mode = m;
+  }
+
+  // execução
+  function runFrames(n) { const end = self.frame + n; while (self.frame < end) slice(); }
+  function runUntil(done, max) { const end = self.frame + max; while (!done()) { if (self.frame >= end) return false; slice(); } return true; }
+  function slice() {
+    checkIrq();
+    if (halted) budget = 0;
+    while (budget > 0 && !halted) { step(); budget--; }
+    if (budget <= 0) nextLine();
+  }
+  function step() {
+    const pc = R[15];
+    if (pc >= 0 && pc < 0x4000) {
+      if (pc !== IRQ_RETURN) fail('O código da ROM saltou para um endereço inválido: ' + pc.toString(16));
+      const sp = R[13];
+      for (let i = 0; i < 4; i++) R[i] = R32(sp + i * 4);
+      R[12] = R32(sp + 16); R[14] = R32(sp + 20); R[13] = sp + 24;
+      const ret = R[14] - 4; setCpsr(spsr); R[15] = ret; checkIrq(); return;
+    }
+    if (pc >>> 25 === 4 && hookMap[pc >> 1 & 0x1FFFFF] && self.hook) { self.hook(pc); if (R[15] !== pc) return; }
+    if (T) thumb(pc); else arm(pc);
+  }
+  function add(a, b, cin) {
+    const s = (a >>> 0) + (b >>> 0) + cin, r = s | 0;
+    N = r < 0; Z = r === 0; C = s > 0xFFFFFFFF; V = (~(a ^ b) & (a ^ r)) < 0;
+    return r;
+  }
+  function sub(a, b) { return add(a, ~b, 1); }
+  function nz(r) { r |= 0; N = r < 0; Z = r === 0; return r; }
+  // o vai-um do deslocamento sai em sc
+  function shift(type, v, n, imm) {
+    sc = C;
+    if (imm && n === 0) {
+      if (type === 0) return v;
+      if (type === 3) { sc = !!(v & 1); return v >>> 1 | (C ? 1 << 31 : 0); }
+      n = 32;
+    }
+    if (n === 0) return v;
+    switch (type) {
+      case 0: if (n < 32) { sc = !!(v >>> (32 - n) & 1); return v << n; } sc = n === 32 && !!(v & 1); return 0;
+      case 1: if (n < 32) { sc = !!(v >>> (n - 1) & 1); return v >>> n | 0; } sc = n === 32 && v < 0; return 0;
+      case 2: if (n < 32) { sc = !!(v >>> (n - 1) & 1); return v >> n; } sc = v < 0; return v >> 31;
+    }
+    n &= 31; if (n === 0) { sc = v < 0; return v; } sc = !!(v >>> (n - 1) & 1); return v >>> n | v << (32 - n);
+  }
+  function loadRot(a) { const v = R32(a), s = (a & 3) * 8; return s ? v >>> s | v << (32 - s) : v; }
+  function cond(c) {
+    switch (c) {
+      case 0: return Z; case 1: return !Z; case 2: return C; case 3: return !C;
+      case 4: return N; case 5: return !N; case 6: return V; case 7: return !V;
+      case 8: return C && !Z; case 9: return !C || Z; case 10: return N === V; case 11: return N !== V;
+      case 12: return !Z && N === V; case 13: return Z || N !== V;
+    }
+    return true;
+  }
+  const bad = (op, pc) => fail('Instrução inválida ' + (op >>> 0).toString(16) + ' em ' + pc.toString(16));
+
+  function thumb(pc) {
+    const op = R16(pc), rd = op & 7, rs = op >> 3 & 7, rn = op >> 6 & 7, r8 = op >> 8 & 7, i5 = op >> 6 & 31, i8 = op & 255;
+    let next = pc + 2, a;
+    switch (op >> 11) {
+      case 0: case 1: case 2: R[rd] = nz(shift(op >> 11, R[rs], i5, true)); C = sc; break;
+      case 3: { const b = op & 0x400 ? rn : R[rn]; R[rd] = op & 0x200 ? sub(R[rs], b) : add(R[rs], b, 0); break; }
+      case 4: R[r8] = nz(i8); break;
+      case 5: sub(R[r8], i8); break;
+      case 6: R[r8] = add(R[r8], i8, 0); break;
+      case 7: R[r8] = sub(R[r8], i8); break;
+      case 8: {
+        if (!(op & 0x400)) { thumbAlu(op >> 6 & 15, rd, R[rs]); break; }
+        const h = rd | op >> 4 & 8, m = op >> 3 & 15, v = m === 15 ? pc + 4 : R[m];
+        switch (op >> 8 & 3) {
+          case 0: { const x = (h === 15 ? pc + 4 : R[h]) + v | 0; if (h === 15) next = x & ~1; else R[h] = x; break; }
+          case 1: sub(h === 15 ? pc + 4 : R[h], v); break;
+          case 2: if (h === 15) next = v & ~1; else R[h] = v; break;
+          default: T = !!(v & 1); next = T ? v & ~1 : v & ~3;
+        }
+        break;
+      }
+      case 9: R[r8] = R32((pc + 4 & ~3) + i8 * 4); break;
+      case 10: case 11:
+        a = R[rs] + R[rn] | 0;
+        switch (op >> 9 & 7) {
+          case 0: W32(a, R[rd]); break;
+          case 1: W16(a, R[rd]); break;
+          case 2: W8(a, R[rd]); break;
+          case 3: R[rd] = R8(a) << 24 >> 24; break;
+          case 4: R[rd] = loadRot(a); break;
+          case 5: R[rd] = R16(a); break;
+          case 6: R[rd] = R8(a); break;
+          default: R[rd] = R16(a) << 16 >> 16;
+        }
+        break;
+      case 12: W32(R[rs] + i5 * 4 | 0, R[rd]); break;
+      case 13: R[rd] = loadRot(R[rs] + i5 * 4 | 0); break;
+      case 14: W8(R[rs] + i5 | 0, R[rd]); break;
+      case 15: R[rd] = R8(R[rs] + i5 | 0); break;
+      case 16: W16(R[rs] + i5 * 2 | 0, R[rd]); break;
+      case 17: R[rd] = R16(R[rs] + i5 * 2 | 0); break;
+      case 18: W32(R[13] + i8 * 4 | 0, R[r8]); break;
+      case 19: R[r8] = loadRot(R[13] + i8 * 4 | 0); break;
+      case 20: R[r8] = (pc + 4 & ~3) + i8 * 4; break;
+      case 21: R[r8] = R[13] + i8 * 4; break;
+      case 22: case 23:
+        if (!(op & 0xF00)) { const k = (op & 0x7F) * 4; R[13] += op & 0x80 ? -k : k; }
+        else if ((op & 0x600) === 0x400) {
+          if (!(op & 0x800)) {
+            let n = op & 0x100 ? 4 : 0; for (let i = 0; i < 8; i++) if (op >> i & 1) n += 4;
+            a = R[13] -= n;
+            for (let i = 0; i < 8; i++) if (op >> i & 1) { W32(a, R[i]); a += 4; }
+            if (op & 0x100) W32(a, R[14]);
+          } else {
+            a = R[13];
+            for (let i = 0; i < 8; i++) if (op >> i & 1) { R[i] = R32(a); a += 4; }
+            if (op & 0x100) { next = R32(a) & ~1; a += 4; }
+            R[13] = a;
+          }
+        } else bad(op, pc);
+        break;
+      case 24: a = R[r8]; for (let i = 0; i < 8; i++) if (op >> i & 1) { W32(a, R[i]); a += 4; } R[r8] = a; break;
+      case 25: a = R[r8]; for (let i = 0; i < 8; i++) if (op >> i & 1) { R[i] = R32(a); a += 4; } if (!(op >> r8 & 1)) R[r8] = a; break;
+      case 26: case 27: {
+        const c = op >> 8 & 15;
+        if (c === 15) { R[15] = next; swi(i8); return; }
+        if (c === 14) bad(op, pc);
+        if (cond(c)) next = pc + 4 + (i8 << 24 >> 24) * 2;
+        break;
+      }
+      case 28: next = pc + 4 + (op << 21 >> 20); break;
+      case 30: R[14] = pc + 4 + (op << 21 >> 9); break;
+      case 31: { const t = R[14] + (op & 0x7FF) * 2; R[14] = pc + 2 | 1; next = t & ~1; break; }
+      default: bad(op, pc);
+    }
+    R[15] = next;
+  }
+  function thumbAlu(op, d, s) {
+    const a = R[d];
+    switch (op) {
+      case 0: R[d] = nz(a & s); break;
+      case 1: R[d] = nz(a ^ s); break;
+      case 2: R[d] = nz(shift(0, a, s & 255, false)); C = sc; break;
+      case 3: R[d] = nz(shift(1, a, s & 255, false)); C = sc; break;
+      case 4: R[d] = nz(shift(2, a, s & 255, false)); C = sc; break;
+      case 5: R[d] = add(a, s, C ? 1 : 0); break;
+      case 6: R[d] = add(a, ~s, C ? 1 : 0); break;
+      case 7: R[d] = nz(shift(3, a, s & 255, false)); C = sc; break;
+      case 8: nz(a & s); break;
+      case 9: R[d] = sub(0, s); break;
+      case 10: sub(a, s); break;
+      case 11: add(a, s, 0); break;
+      case 12: R[d] = nz(a | s); break;
+      case 13: R[d] = nz(Math.imul(a, s)); break;
+      case 14: R[d] = nz(a & ~s); break;
+      default: R[d] = nz(~s);
+    }
+  }
+
+  function setPc(v) { R[15] = v; branched = true; }
+  function arm(pc) {
+    const op = R32(pc);
+    if (op >>> 28 !== 14 && !cond(op >>> 28)) { R[15] = pc + 4; return; }
+    branched = false; R[15] = pc + 8;
+    const rn = op >> 16 & 15, rd = op >> 12 & 15, rm = op & 15, rs = op >> 8 & 15;
+    if ((op & 0x0FFFFFF0) === 0x012FFF10) { const v = R[rm]; T = !!(v & 1); setPc(T ? v & ~1 : v & ~3); }
+    else if ((op & 0x0E000000) === 0x0A000000) { if (op & 0x01000000) R[14] = pc + 4; setPc(pc + 8 + (op << 8 >> 6)); }
+    else if ((op & 0x0F000000) === 0x0F000000) { R[15] = pc + 4; swi(op >> 16 & 255); return; }
+    else if ((op & 0x0FC000F0) === 0x90) { let r = Math.imul(R[rm], R[rs]); if (op & 0x200000) r = r + R[rd] | 0; R[rn] = r; if (op & 0x100000) nz(r); }
+    else if ((op & 0x0F8000F0) === 0x00800090) {
+      let r = op & 0x400000 ? BigInt(R[rm]) * BigInt(R[rs]) : BigInt(R[rm] >>> 0) * BigInt(R[rs] >>> 0);
+      if (op & 0x200000) r += BigInt(R[rn] >>> 0) << 32n | BigInt(R[rd] >>> 0);
+      r = BigInt.asUintN(64, r); R[rd] = Number(r & 0xFFFFFFFFn); R[rn] = Number(r >> 32n);
+      if (op & 0x100000) { N = r >> 63n !== 0n; Z = r === 0n; }
+    }
+    else if ((op & 0x0FB00FF0) === 0x01000090) {
+      const a = R[rn]; let v;
+      if (op & 0x400000) { v = R8(a); W8(a, R[rm]); } else { v = loadRot(a); W32(a, R[rm]); }
+      R[rd] = v;
+    }
+    else if ((op & 0x0E000090) === 0x90) armHalf(op, rn, rd, rm);
+    else if ((op & 0x0C000000) === 0) armData(op, rn, rd, rm, rs);
+    else if ((op & 0x0C000000) === 0x04000000) armLdr(op, rn, rd, rm);
+    else if ((op & 0x0E000000) === 0x08000000) armLdm(op, rn);
+    else bad(op, pc);
+    if (!branched) R[15] = pc + 4;
+  }
+  function armHalf(op, rn, rd, rm) {
+    const off = op & 0x400000 ? op >> 4 & 0xF0 | op & 15 : R[rm], pre = !!(op & 0x1000000), b = R[rn], t = (op & 0x800000 ? b + off : b - off) | 0, a = pre ? t : b, wb = !pre || !!(op & 0x200000);
+    let val = R[rd];
+    if (!(op & 0x100000)) { W16(a, val); if (wb) R[rn] = t; return; }
+    if (wb) R[rn] = t;
+    switch (op >> 5 & 3) { case 1: val = R16(a); break; case 2: val = R8(a) << 24 >> 24; break; default: val = R16(a) << 16 >> 16; }
+    if (rd === 15) setPc(val & ~3); else R[rd] = val;
+  }
+  const ror = (v, n) => n ? v >>> n | v << (32 - n) : v;
+  function armData(op, rn, rd, rm, rs) {
+    const o = op >> 21 & 15, s = !!(op & 0x100000); let c = C, b, a = R[rn];
+    if (!s && o >= 8 && o <= 11) {
+      const useSpsr = !!(op & 0x400000);
+      if (!(op & 0x200000)) { R[rd] = useSpsr ? spsr : getCpsr(); return; }
+      const v = op & 0x2000000 ? ror(op & 255, op >> 7 & 30) : R[rm]; let mask = 0;
+      if (op & 0x10000) mask |= 0xFF; if (op & 0x80000) mask |= 0xFF000000;
+      if (useSpsr) spsr = spsr & ~mask | v & mask; else { const t = T; setCpsr(getCpsr() & ~mask | v & mask); T = t; }
+      return;
+    }
+    if (op & 0x2000000) { const r = op >> 7 & 30; b = ror(op & 255, r); if (r) c = b < 0; }
+    else if (op & 0x10) { const v = R[rm] + (rm === 15 ? 4 : 0) | 0; if (rn === 15) a += 4; b = shift(op >> 5 & 3, v, R[rs] & 255, false); c = sc; }
+    else { b = shift(op >> 5 & 3, R[rm], op >> 7 & 31, true); c = sc; }
+    const n0 = N, z0 = Z, c0 = C, v0 = V, cin = c0 ? 1 : 0; let res = 0, write = true, logic = false;
+    switch (o) {
+      case 0: res = a & b; logic = true; break;
+      case 1: res = a ^ b; logic = true; break;
+      case 2: res = sub(a, b); break;
+      case 3: res = sub(b, a); break;
+      case 4: res = add(a, b, 0); break;
+      case 5: res = add(a, b, cin); break;
+      case 6: res = add(a, ~b, cin); break;
+      case 7: res = add(b, ~a, cin); break;
+      case 8: res = a & b; logic = true; write = false; break;
+      case 9: res = a ^ b; logic = true; write = false; break;
+      case 10: sub(a, b); write = false; break;
+      case 11: add(a, b, 0); write = false; break;
+      case 12: res = a | b; logic = true; break;
+      case 13: res = b; logic = true; break;
+      case 14: res = a & ~b; logic = true; break;
+      default: res = ~b; logic = true;
+    }
+    if (!s) { N = n0; Z = z0; C = c0; V = v0; } else if (logic) { nz(res); C = c; }
+    if (!write) return;
+    if (rd === 15) { if (s) setCpsr(spsr); setPc(res & (T ? ~1 : ~3)); } else R[rd] = res;
+  }
+  function armLdr(op, rn, rd, rm) {
+    const off = op & 0x2000000 ? shift(op >> 5 & 3, R[rm], op >> 7 & 31, true) : op & 0xFFF, pre = !!(op & 0x1000000), b = R[rn], t = (op & 0x800000 ? b + off : b - off) | 0, a = pre ? t : b, wb = !pre || !!(op & 0x200000), by = !!(op & 0x400000);
+    if (!(op & 0x100000)) { const v = R[rd] + (rd === 15 ? 4 : 0) | 0; if (by) W8(a, v); else W32(a, v); if (wb) R[rn] = t; return; }
+    if (wb) R[rn] = t;
+    const x = by ? R8(a) : loadRot(a);
+    if (rd === 15) setPc(x & ~3); else R[rd] = x;
+  }
+  function armLdm(op, rn) {
+    const pre = !!(op & 0x1000000), up = !!(op & 0x800000), wb = !!(op & 0x200000), ld = !!(op & 0x100000), user = !!(op & 0x400000);
+    let n = 0; for (let i = 0; i < 16; i++) if (op >> i & 1) n += 4;
+    const b = R[rn], end = up ? b + n : b - n; let a = up ? b : b - n;
+    if (pre === up) a += 4;
+    const m0 = mode, swap = user && !(ld && op & 0x8000);
+    if (swap) switchMode(0x1F);
+    if (ld && wb && !swap) R[rn] = end;
+    for (let i = 0; i < 16; i++) {
+      if (!(op >> i & 1)) continue;
+      if (!ld) W32(a, R[i] + (i === 15 ? 4 : 0));
+      else if (i === 15) { const v = R32(a); if (user) setCpsr(spsr); setPc(v & (T ? ~1 : ~3)); }
+      else R[i] = R32(a);
+      a += 4;
+    }
+    if (swap) switchMode(m0);
+    if (wb && (!ld || swap)) R[rn] = end;
+  }
+
+  // BIOS
+  function swi(n) {
+    switch (n) {
+      case 0: R[15] = BASE; T = false; switchMode(0x1F); irqOff = false; iw.fill(0, 0x7E00); break;
+      case 1: if (R[0] & 1) ew.fill(0); if (R[0] & 2) iw.fill(0, 0, 0x7E00); if (R[0] & 4) pal.fill(0); if (R[0] & 8) vram.fill(0); if (R[0] & 16) oam.fill(0); break;
+      case 2: case 3: halted = true; break;
+      case 4: case 5: io[0x208] = 1; halted = true; break;
+      case 6: case 7: {
+        const a = R[n === 6 ? 0 : 1], b = R[n === 6 ? 1 : 0]; if (!b) fail('Divisão por zero na ROM');
+        const q = Math.trunc(a / b); R[0] = q; R[1] = a % b; R[3] = Math.abs(q); break;
+      }
+      case 8: R[0] = Math.floor(Math.sqrt(R[0] >>> 0)); break;
+      case 11: case 12: {
+        let s = R[0], d = R[1], c = R[2] & 0x1FFFFF; const fill = R[2] & 0x1000000, w = n === 12 || R[2] & 0x4000000; if (n === 12) c = c + 7 & ~7;
+        for (let i = 0; i < c; i++) if (w) { W32(d, R32(s)); d += 4; if (!fill) s += 4; } else { W16(d, R16(s)); d += 2; if (!fill) s += 2; }
+        break;
+      }
+      case 15: {
+        let s = R[0], d = R[1]; const st = R[3], s16 = a => R16(a) << 16 >> 16;
+        for (let i = 0; i < R[2]; i++, s += 8) {
+          const sx = s16(s) / 256, sy = s16(s + 2) / 256, th = (R16(s + 4) >> 8) / 128 * Math.PI, co = Math.cos(th), si = Math.sin(th);
+          for (const v of [sx * co, -sx * si, sy * si, sy * co]) { W16(d, Math.trunc(v * 256)); d += st; }
+        }
+        break;
+      }
+      case 17: case 18: write(R[1], lz77(R[0])); break;
+      case 19: write(R[1], huffman(R[0])); break;
+      case 20: case 21: write(R[1], runLength(R[0])); break;
+      case 25: break;
+      default: fail('Chamada de BIOS não suportada: ' + n);
+    }
+  }
+  function write(d, b) { let i = 0; for (; i + 1 < b.length; i += 2) W16(d + i, b[i] | b[i + 1] << 8); if (b.length & 1) W8(d + b.length - 1, b[b.length - 1]); }
+  function lz77(s) {
+    const o = new Uint8Array(R32(s) >>> 8); s += 4; let p = 0;
+    while (p < o.length) {
+      let f = R8(s++);
+      for (let i = 0; i < 8 && p < o.length; i++, f <<= 1) {
+        if (!(f & 0x80)) { o[p++] = R8(s++); continue; }
+        const a = R8(s++), b = R8(s++), dist = ((a & 15) << 8 | b) + 1; let len = (a >> 4) + 3;
+        while (len-- > 0 && p < o.length) { o[p] = p >= dist ? o[p - dist] : 0; p++; }
+      }
+    }
+    return o;
+  }
+  function runLength(s) {
+    const o = new Uint8Array(R32(s) >>> 8); s += 4; let p = 0;
+    while (p < o.length) {
+      const f = R8(s++), rep = f & 0x80; let len = (f & 0x7F) + (rep ? 3 : 1); const v = rep ? R8(s++) : 0;
+      while (len-- > 0 && p < o.length) o[p++] = rep ? v : R8(s++);
+    }
+    return o;
+  }
+  function huffman(s) {
+    const h = R32(s), bits = h & 15, o = new Uint8Array((h >>> 8) + 3 & ~3), o32 = new Int32Array(o.buffer), tree = s + 5;
+    let data = s + 4 + (R8(s + 4) + 1) * 2, node = tree, acc = 0, p = 0, got = 0;
+    while (p < o32.length) {
+      const w = R32(data); data += 4;
+      for (let i = 31; i >= 0 && p < o32.length; i--) {
+        const bit = w >>> i & 1, nd = R8(node), leaf = nd & (bit ? 0x40 : 0x80);
+        node = (node & ~1) + (nd & 0x3F) * 2 + 2 + bit;
+        if (!leaf) continue;
+        acc |= R8(node) << got; got += bits; node = tree;
+        if (got === 32) { o32[p++] = acc; acc = 0; got = 0; }
+      }
+    }
+    return o;
+  }
+  return self;
+}
+
+// ---------- formato das fases ----------
+// Bloco: {screen,x,y,num,size} ou saída {exit:true,screen,flags,dest}. Sprite: {screen,x,y,id,extra,param}.
+const hasParam = id => id === 0xF9 || id === 0xFA || id === 0xFC;
+const modeHasObjects2 = m => m >= 1 && m <= 8 || m === 0xF || m === 0x1F;
+// 1 = a metade baixa do tamanho é o tipo do bloco, 2 = a metade alta, 0 = nenhuma
+const kindBits = n => [0x0F, 0x12, 0x13, 0x15, 0x1E].includes(n) ? 1 : n === 0x10 || n === 0x17 ? 2 : 0;
+const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+const same = (a, b) => a.length === b.length && a.every((v, i) => v === b[i]);
+
+function resizeBlock(b, dx, dy) {
+  if (!b.num) return false;
+  const kind = kindBits(b.num), old = b.size;
+  if (b.num === 0x21) b.size = clamp(b.size + dx, 0, 255);
+  else b.size = (kind === 2 ? b.size >> 4 : clamp((b.size >> 4) + dy, 0, 15)) << 4 | (kind === 1 ? b.size & 15 : clamp((b.size & 15) + dx, 0, 15));
+  return b.size !== old;
+}
+function parseObjects(d) {
+  const list = []; let p = HEADER, screen = 0;
+  while (d[p] !== 0xFF) {
+    const a = d[p], b = d[p + 1], c = d[p + 2], num = (a & 0x60) >> 1 | b >> 4; p += 3;
+    if (a & 0x80) screen++;
+    if (!num && !c) list.push({ exit: true, screen: a & 31, flags: b & 15, dest: d[p++] });
+    else if (!num && c === 1) screen = a & 31;
+    else list.push({ screen, x: b & 15, y: a & 31, num, size: c });
+  }
+  return list;
+}
+const objectBytes = lv => serialize(lv.header, lv.objects), object2Bytes = lv => serialize(lv.header2, lv.objects2);
+function serialize(header, objects) {
+  const o = [...header]; let screen = 0;
+  for (const b of objects) {
+    if (b.exit) { o.push(b.screen, b.flags, 0, b.dest); continue; }
+    let flag = 0;
+    if (b.screen === screen + 1) flag = 0x80; else if (b.screen !== screen) o.push(b.screen, 0, 1);
+    screen = b.screen;
+    let first = flag | (b.num & 0x30) << 1 | b.y;
+    if (first === 0xFF) { o.push(b.screen, 0, 1); first = 0x7F; }        // 0xFF seria lido como fim da fase
+    o.push(first, (b.num << 4 | b.x) & 255, b.size);
+  }
+  o.push(0xFF); return Uint8Array.from(o);
+}
+function parseSprites(d) {
+  const list = [];
+  for (let p = 1; d[p] !== 0xFF; p += hasParam(d[p + 2]) ? 4 : 3)
+    list.push({ y: d[p] >> 4 | (d[p] & 1) << 4, extra: d[p] >> 2 & 3, screen: d[p + 1] & 15 | (d[p] & 2) << 3, x: d[p + 1] >> 4, id: d[p + 2], param: hasParam(d[p + 2]) ? d[p + 3] : 0 });
+  return list;
+}
+function spriteBytes(lv) {
+  const o = [lv.spriteHeader];
+  for (const s of [...lv.sprites].sort((a, b) => a.screen * 16 + a.x - b.screen * 16 - b.x)) {     // fora desta ordem o jogo trava
+    o.push((s.y & 15) << 4 | s.extra << 2 | (s.screen & 16) >> 3 | s.y >> 4, s.x << 4 | s.screen & 15, s.id);
+    if (hasParam(s.id)) o.push(s.param);
+  }
+  o.push(0xFF); return Uint8Array.from(o);
+}
+// posição em células de 16x16; em fase vertical os eixos mudam
+function cellOf(it, vertical) {
+  if (it.num === undefined) return vertical ? { x: it.y, y: it.screen * 16 + it.x } : { x: it.screen * 16 + it.x, y: it.y };
+  return vertical ? { x: it.x + (it.y & 16), y: it.screen * 16 + (it.y & 15) } : { x: it.screen * 16 + it.x, y: it.y };
+}
+function placeAt(it, c, vertical) {
+  if (it.num === undefined) { const along = vertical ? c.y : c.x; it.screen = along >> 4; it.x = along & 15; it.y = vertical ? c.x : c.y; }
+  else if (vertical) { it.x = c.x & 15; it.screen = c.y >> 4; it.y = c.x & 16 | c.y & 15; }
+  else { it.x = c.x & 15; it.screen = c.x >> 4; it.y = c.y; }
+}
+
+const T_BACK = 0xF3B38, T_MAIN = 0xF3D44, T_SECOND = 0xF4744, T_MIDLEVEL = 0xF5354, T_MIDWAY = 0xF5754, T_TEXT = 0xD7540, T_TEXT2 = 0xD75D0, MUSIC_REF = 0xF044, SONG_REF = 0x3D84, TAG = 0x564C3253;
+const BACKGROUNDS = [0xE42D0, 0xE4489, 0xE4641, 0xE4714, 0xE4824, 0xE4929, 0xE4AD3, 0xE4E42, 0xE5044, 0xE5054, 0xE5190, 0xE52BE, 0xE52CE, 0xE564E, 0xE59D2, 0xE5CD0, 0xE5EC5, 0xE61AA].map(o => o + BASE);
+const LETTERS = {};
+[[0, 'ABCDEFGHIJKLMNOPQRSTUVWXYZ!.-,'], [0x1E, '? '], [0x20, 'ÉäöüßâàçéèêîôùáíñóúÃ¿'], [0x33, '¿¡ºªÄÖÜÁÍÑÓÚ'], [0x40, 'abcdefghijklmnopqrstuvwxyz#()'], [0x5E, '·'], [0x64, "1234567'"], [0x6F, '+']].forEach(([at, s]) => [...s].forEach((c, i) => LETTERS[at + i] = c));
+const letterCode = c => { const k = Object.keys(LETTERS).find(k => LETTERS[k] === c); return k === undefined ? -1 : +k; };
+// erro com partes variáveis: a tela traduz a frase e encaixa os valores
+const fail = (text, ...args) => Object.assign(new Error(text), { args });
+
+class RomFile {
+  constructor(bytes) {
+    if (bytes.length < 0x400000 || bytes.length > 0x2000000 || String.fromCharCode(...bytes.subarray(0xAC, 0xB0)) !== 'AA2E')
+      throw new Error('Esta não é a ROM do Super Mario Advance 2 versão USA (código AA2E).');
+    this.setData(new Uint8Array(bytes.length + 3 & ~3)); this.data.set(bytes);
+    this.l1 = this.ptr(0x1C604); this.l2 = this.ptr(0x1C60C); this.spr = this.ptr(0x1C618); this.reserved = new Set();
+    for (const t of [this.l1, this.l2, this.spr]) if (t < 0 || t + LEVELS * 4 > this.data.length) throw new Error('As tabelas de fases desta ROM não estão no lugar esperado.');
+  }
+  setData(d) { this.data = d; this.view = new DataView(d.buffer); }
+  u32(o) { return this.view.getUint32(o, true); }
+  u16(o) { return this.view.getUint16(o, true); }
+  put32(o, v) { this.view.setUint32(o, v >>> 0, true); }
+  ptr(o) { const p = this.u32(o) - BASE; return p >= 0 && p < this.data.length ? p : -1; }
+  slice(start, objects) {
+    const d = this.data; if (start < 0) throw new Error('Ponteiro de fase inválido.');
+    let p = start + (objects ? HEADER : 1);
+    for (;;) {
+      if (p + 4 >= d.length || p - start > 0x4000) throw new Error('Dados da fase corrompidos (sem marca de fim).');
+      if (d[p] === 0xFF) return d.slice(start, p + 1);
+      p += (objects ? !(d[p] & 0x60) && !(d[p + 1] & 0xF0) && !d[p + 2] : hasParam(d[p + 2])) ? 4 : 3;
+    }
+  }
+  rawObjects(n) { return this.slice(this.ptr(this.l1 + n * 4), true); }
+  rawSprites(n) { return this.slice(this.ptr(this.spr + n * 4), false); }
+  read(n) {
+    const o = this.rawObjects(n), s = this.rawSprites(n);
+    return { number: n, header: o.slice(0, HEADER), objects: parseObjects(o), spriteHeader: s[0], sprites: parseSprites(s),
+      background: this.data[T_BACK + n], layer2: this.u32(this.l2 + n * 4), main: Uint8Array.from([0, 1, 2, 3, 4], i => this.data[T_MAIN + i * LEVELS + n]),
+      midway: Uint8Array.from([0, 1, 2, 3], i => this.data[T_MIDWAY + i * LEVELS + n]), midwayLevel: this.u16(T_MIDLEVEL + n * 2), entrances: this.entrancesOf(n), ...this.readLayer2(n, o) };
+  }
+  // blocos da camada 2, quando a fase usa blocos no lugar de um fundo; objects2 null = imagem de fundo
+  readLayer2(n, o) {
+    if (this.data[T_BACK + n] !== 0xFF || !modeHasObjects2(o[1] & 31)) return { objects2: null, header2: new Uint8Array(HEADER) };
+    const d = this.slice(this.ptr(this.l2 + n * 4), true); return { objects2: parseObjects(d), header2: d.slice(0, HEADER) };
+  }
+  second(s) { return Uint8Array.from([1, 2, 3, 4], i => this.data[T_SECOND + i * LEVELS + s]); }
+  hasEntrance(s) { return this.data[T_SECOND + s] !== 0 || this.second(s).some(b => b); }
+  entranceLevel(s) { return s & 0x100 | this.data[T_SECOND + s]; }
+  entrancesOf(n) {
+    const l = []; for (let s = n & 0x100; s < (n & 0x100) + 0x100; s++) if (this.data[T_SECOND + s] === (n & 255)) { const data = this.second(s); if (data.some(b => b)) l.push({ slot: s, data }); } return l;
+  }
+  // um número de entrada que ninguém usa, na mesma metade da fase; -1 se não houver
+  freeEntrance(lv) {
+    const page = lv.number & 0x100, used = new Set(lv.entrances.map(e => e.slot));
+    for (let n = page; n < page + 0x100; n++) for (const b of n === lv.number ? lv.objects : parseObjects(this.rawObjects(n))) if (b.exit && b.flags & 2) used.add(page | b.dest);
+    for (let s = page + 0xFF; s > page; s--) if (!used.has(s) && !this.hasEntrance(s)) return s;
+    return -1;
+  }
+  write(lv) {
+    const keep = this.data.slice(), n = lv.number;
+    try {
+      this.put(this.l1 + n * 4, this.rawObjects(n), objectBytes(lv));
+      this.put(this.spr + n * 4, this.rawSprites(n), spriteBytes(lv));
+      const slot = this.l2 + n * 4, before = this.readLayer2(n, this.rawObjects(n));
+      if (!lv.objects2) this.put32(slot, lv.layer2);
+      else if (before.objects2) { if (!same(object2Bytes(before), object2Bytes(lv))) this.put(slot, this.slice(this.ptr(slot), true), object2Bytes(lv)); }
+      else { const now = object2Bytes(lv), at = this.allocate(now.length, slot); this.put32(slot, at + BASE); this.data.set(now, at); }
+      this.data[T_BACK + n] = lv.background;
+      lv.main.forEach((v, i) => this.data[T_MAIN + i * LEVELS + n] = v); lv.midway.forEach((v, i) => this.data[T_MIDWAY + i * LEVELS + n] = v); this.view.setUint16(T_MIDLEVEL + n * 2, lv.midwayLevel, true);
+      for (const e of this.entrancesOf(n)) if (!lv.entrances.some(q => q.slot === e.slot)) for (let i = 0; i < 5; i++) this.data[T_SECOND + i * LEVELS + e.slot] = 0;
+      for (const e of lv.entrances) { this.data[T_SECOND + e.slot] = n; e.data.forEach((v, i) => this.data[T_SECOND + (i + 1) * LEVELS + e.slot] = v); }
+      if (lv.header[2] >> 4 >= 10) this.extraMusic();
+    } catch (e) { this.setData(keep); throw e; }
+  }
+  slots() {
+    if (!this._slots) {
+      const s = this._slots = []; const run = (t, n) => { for (let i = 0; i < n; i++) s.push(t + i * 4); };
+      [this.l1, this.l2, this.spr].forEach(t => run(t, LEVELS)); [0xDDDC0, 0xDDDF4].forEach(t => run(t, 13)); [0xD7540, 0xD75D0].forEach(t => run(t, 36)); s.push(MUSIC_REF, SONG_REF);
+    }
+    return this._slots;
+  }
+  put(slot, old, now) {
+    if (same(old, now)) return;
+    let at = this.ptr(slot);
+    const shared = this.slots().some(s => { const p = this.ptr(s); return s !== slot && p >= at && p < at + old.length; });
+    if (shared || now.length > old.length) { at = this.allocate(now.length, slot); this.put32(slot, at + BASE); }
+    this.data.set(now, at);
+  }
+  // Espaço novo: depois do último dado que não é do editor. Blocos antigos sem uso são reciclados.
+  allocate(size, slot) {
+    const align = v => v + 3 & ~3, targets = new Set([...this.slots().filter(s => s !== slot).map(s => this.ptr(s)), ...this.reserved]), blocks = [];
+    let d = this.data;
+    for (let p = 0x300000; p + 12 <= d.length; p += 4) {
+      if (d[p] !== 0x53 || this.u32(p) !== TAG) continue;
+      const len = this.u32(p + 4); if (len !== (~this.u32(p + 8) >>> 0) || len > 0x4000 || p + 12 + len > d.length) continue;
+      const end = align(p + 12 + len); blocks.push([p, end, targets.has(p + 12)]); p = end - 4;
+    }
+    let foreign = d.length - 1, bi = blocks.length - 1;
+    while (foreign >= 0) {
+      if (bi >= 0 && foreign < blocks[bi][1] && foreign >= blocks[bi][0]) { foreign = blocks[bi--][0] - 1; continue; }
+      if (d[foreign] !== 0 && d[foreign] !== 0xFF) break;
+      foreign--;
+    }
+    const need = align(12 + size); let at = align(foreign + 65);
+    for (const b of blocks) if (b[2] && b[1] > at) { if (b[0] - at >= need) break; at = b[1]; }
+    if (at + need > d.length) {
+      if (d.length >= 0x2000000) throw new Error('Não há mais espaço na ROM.');
+      const big = new Uint8Array(d.length * 2); big.set(d); this.setData(big); d = big;
+    }
+    d.fill(0, at, at + need); this.put32(at, TAG); this.put32(at + 4, size); this.put32(at + 8, ~size);
+    return at + 12;
+  }
+  // O jogo tem 10 músicas de fase, mas o cabeçalho aceita 16: as 6 que sobram tocam músicas dos mapas.
+  extraMusic() {
+    const IDS = [0x13, 0x14, 0x15, 0x19, 0x1A, 0x1B], SONGS = [3, 0x1C, 0x1E, 0x1D, 0x1B, 0x19], music = this.ptr(MUSIC_REF), songs = this.ptr(SONG_REF);
+    if (this.data[music + 10] === IDS[0]) return;
+    const ids = new Uint8Array(16), list = new Uint8Array(64);
+    ids.set(this.data.subarray(music, music + 10)); ids.set(IDS, 10); list.set(this.data.subarray(songs, songs + 0x26)); SONGS.forEach((v, i) => list[IDS[i] * 2] = v);
+    for (const [ref, b] of [[MUSIC_REF, ids], [SONG_REF, list]]) { const at = this.allocate(b.length, ref); this.data.set(b, at); this.put32(ref, at + BASE); }
+  }
+  // Cópia da ROM que abre direto nesta fase, sem título nem mapa (igual a RomFile.TestRom do PC).
+  testRom(level) {
+    const r = new RomFile(this.data), main = level < 0x100 ? Math.min(level, 0x24) : Math.min(level - 0x100 + 0x24, 0x5C), modes = r.ptr(0x554), states = r.ptr(0x440);
+    // números = instruções Thumb prontas; [reg, valor] = ldr reg, =valor; {here} = endereço da instrução de índice here
+    const code = list => {
+      const bytes = base => {
+        const n = list.length + (list.length & 1), v = new DataView(new ArrayBuffer(n * 2 + list.filter(o => typeof o !== 'number').length * 4)); let k = 0;
+        list.forEach((o, i) => {
+          if (typeof o === 'number') return v.setUint16(i * 2, o, true);
+          const at = n * 2 + k++ * 4; v.setUint16(i * 2, 0x4800 | o[0] << 8 | (at - (i * 2 + 4 & ~3)) / 4, true); v.setUint32(at, o[1].here === undefined ? o[1] : base + o[1].here * 2 + 1, true);
+        });
+        if (list.length & 1) v.setUint16(n * 2 - 2, 0x46C0, true);
+        return new Uint8Array(v.buffer);
+      };
+      const at = r.allocate(bytes(0).length, -1); r.data.set(bytes(at + BASE), at); r.reserved.add(at); return at + BASE + 1;
+    };
+    // 1) depois de 20 quadros de preparação, entra no Super Mario World
+    r.put32(modes, code([0xB500, [0, r.u32(modes)], [3, { here: 5 }], 0x469E, 0x4700, [1, 0x0203FFF0], 0x7808, 0x3001, 0x7008, 0x2814, 0xD105, [1, G + 0x56B8], 0x2001, 0x7008, [1, G + 0x886], 0x2000, 0x7008, 0xBC01, 0x4700]));
+    // 2) no lugar da abertura e do mapa, carrega a fase com 5 vidas (sair ou morrer recomeça)
+    const again = code([[3, G], 0x6A1A, 0x329C, 0x2004, 0x8010, 0x3248, 0x2001, 0x7010, [0, 0x1C58], 0x181A, 0x6812, [0, 0x114B], 0x1812, 0x2000, 0x7010, [1, G + 0x899], 0x200F, 0x7008, [1, G + 0x89D], 0x2010, 0x7008, [1, G + 0x886], 0x2021, 0x7008, 0x4770]);
+    r.put32(states + 5 * 4, again); r.put32(states + 0x1C * 4, again);
+    // 3) na primeira sala, troca o número da fase, a fase do mapa e a metade (000 ou 100)
+    const hook = code([[3, G], 0x4698, [1, 0x87C], 0x4441, [0, 0x1C58], 0x4440, 0x6800, [2, 0x114B], 0x1880, 0x7800, 0x2800, 0xD107, [0, level], 0x8008, 0x6A1A, 0x32A0, [0, main], 0x8010, 0x323E, [0, level >> 8], 0x7010, 0x2400, [0, 0x0801CB0D], 0x4700]);
+    r.data.set([0x01, 0x4B, 0x18, 0x47, 0xC0, 0x46], 0x1CB02); r.put32(0x1CB08, hook);
+    return r.data;
+  }
+  // troca o modo e acerta o que depende dele (direção das entradas)
+  setMode(lv, mode) { lv.header[1] = lv.header[1] & 0xE0 | mode; lv.main[4] = lv.main[4] & 0x9F | (this.data[0xD9604 + mode] & 3) << 5; }
+  // id 0xFF = camada 2 de blocos (começa vazia se a fase não tinha), sem colisão, como um fundo
+  setBackground(lv, id) {
+    const vertical = this.data[0xD9604 + (lv.header[1] & 31)] & 1, two = modeHasObjects2(lv.header[1] & 31);
+    if (id === 0xFF) { if (!two) this.setMode(lv, vertical ? 7 : 1); lv.objects2 ||= []; lv.header2 = lv.header.slice(); }
+    else { if (two) this.setMode(lv, vertical ? 0xA : 0); lv.objects2 = null; lv.layer2 = BACKGROUNDS[id]; }
+    lv.background = id;
+  }
+
+  // O jogo só aceita as posições destas tabelas, mais a tela.
+  startY(i) { return this.data[0xF21A2 + i] << 8 | this.data[0xF2192 + i]; }
+  startX(i) { return this.data[0xF21CA + i] << 8 | this.data[0xF21B2 + i]; }
+  spot(v, y, x, s) { y = this.startY(y); x = this.startX(x) & 255; return v ? { x, y: y & 255 | s << 8 } : { x: x | s << 8, y }; }
+  mainSpot(lv) { const m = lv.main; return this.spot(m[4] & 0x20, m[0] & 15, m[1] & 3, m[4] & 31); }
+  entranceSpot(lv, e) { const d = e.data; return this.spot(lv.main[4] & 0x20, d[0] & 15, d[2] >> 5 & 3, d[2] & 31); }
+  midwaySpot(lv) {
+    const m = lv.midway, x = this.startX(m[1] % 24), y = this.startY(m[0] & 15);
+    return lv.main[4] & 0x20 ? { x, y: y & 255 | (lv.main[4] & 31) << 8 } : { x: x | (m[2] >> 4) << 8, y };
+  }
+  findSpot(v, p) {
+    const s = clamp((v ? p.y : p.x) >> 8, 0, 31);
+    const near = (n, f, t) => { let best = 0; for (let i = 1; i < n; i++) if (Math.abs(f(i) - t) < Math.abs(f(best) - t)) best = i; return best; };
+    const fy = i => v ? this.startY(i) & 255 : this.startY(i), y = near(16, fy, v ? p.y - (s << 8) : p.y);
+    const x = near(4, i => v ? this.startX(i) : this.startX(i) & 255, v ? p.x : p.x - (s << 8));
+    return { s, y, x, c: near(7, i => this.view.getInt16(0xF2176 + i * 2, true) + 0x38 & 255, clamp(fy(y) - 104, 0, 248)) };
+  }
+  moveMain(lv, p) {
+    const m = lv.main, f = this.findSpot(!!(m[4] & 0x20), p);
+    m[0] = m[0] & 0xF0 | f.y; m[1] = m[1] & 0xFC | f.x; m[3] = m[3] & 0xF0 | f.c; m[4] = m[4] & 0xE0 | f.s;
+  }
+  moveEntrance(lv, e, p) { const f = this.findSpot(!!(lv.main[4] & 0x20), p); e.data[0] = f.c << 4 | f.y; e.data[2] = f.x << 5 | f.s; }
+  moveMidway(lv, p) {
+    const v = !!(lv.main[4] & 0x20), m = lv.midway;
+    // em fase vertical o jogo usa a tela da entrada principal; na horizontal só há 4 bits para a tela
+    const f = this.findSpot(v, v ? { x: p.x, y: p.y & 255 | (lv.main[4] & 31) << 8 } : { x: Math.min(p.x, 0xFFF), y: p.y });
+    m[0] = m[0] & 0xF0 | f.y; m[1] = f.x; m[3] = m[3] & 0xF0 | f.c; if (!v) m[2] = f.s << 4 | m[2] & 15;
+  }
+
+  // ---------- textos ----------
+  message(i, alt) {
+    let p = this.ptr((alt ? T_TEXT2 : T_TEXT) + i * 4), s = ''; if (p < 0) return null;
+    for (let lines = 0; lines < 8; p++) { const c = this.data[p]; s += LETTERS[c & 127] ?? '{' + (c & 127).toString(16).toUpperCase().padStart(2, '0') + '}'; if (c >= 128) { lines++; s += '\n'; } }
+    return s;
+  }
+  // até 8 linhas de 24 letras
+  setMessage(i, alt, text) {
+    const o = [], lines = text.replace(/\r/g, '').replace(/\n+$/, '').split('\n'); if (lines.length > 8) throw fail('A mensagem tem {0} linhas. O máximo é 8.', lines.length);
+    for (let n = 0; n < 8; n++) {
+      const l = (lines[n] || '').trimEnd() || ' ', start = o.length;
+      for (const q of l.match(/\{[0-7][0-9A-Fa-f]\}|./gu)) {
+        const code = q.length === 4 ? parseInt(q.slice(1, 3), 16) : letterCode(q); if (code < 0) throw fail('O jogo não tem a letra {0} (linha {1}).', q, n + 1); o.push(code);
+      }
+      if (o.length - start > 24) throw fail('A linha {0} tem {1} letras. O máximo é 24.', n + 1, o.length - start);
+      o[o.length - 1] |= 128;
+    }
+    const slot = (alt ? T_TEXT2 : T_TEXT) + i * 4, p = this.ptr(slot); let end = p; for (let n = 0; n < 8; end++) if (this.data[end] >= 128) n++;
+    this.put(slot, this.data.slice(p, end), Uint8Array.from(o));
+  }
+  // 19 letras por nome; a última tem o bit 15 ligado
+  nameAt(n) { const i = n < 0x100 ? n : n - 0x100 + 0x24; return !(n & 255) || n < 0x100 && i > 0x24 || i > 0x5C ? -1 : 0xF7054 + this.data[0xF6312 + i * 2] * 38; }
+  mapName(n) {
+    const at = this.nameAt(n); let s = ''; if (at < 0) return '';
+    for (let k = 0; k < 19; k++) { const t = this.u16(at + k * 2) & 0x3FF; s += t >= 0x100 && LETTERS[t - 0x100] || ' '; }
+    return s.trim().replace(/ +/g, ' ');
+  }
+  setMapName(n, name) {
+    name = name.trim().toUpperCase(); if (!this.mapName(n)) throw new Error('Esta fase não tem nome no mapa.');
+    if (name.length < 1 || name.length > 19) throw new Error('O nome precisa ter de 1 a 19 letras.');
+    for (const c of name) if (!"ABCDEFGHIJKLMNOPQRSTUVWXYZ!.-,? #'1234567".includes(c)) throw fail("O mapa não tem a letra {0}. Use A a Z, 1 a 7 e ! . - , ? # '", c);
+    for (let k = 0; k < 19; k++) this.view.setUint16(this.nameAt(n) + k * 2, k >= name.length ? 0 : 0x1100 | letterCode(name[k]) | (k === name.length - 1 ? 0x8000 : 0), true);
+  }
+  // Nomes do mapa do jogo; as salas internas recebem o nome da fase de onde se chega nelas.
+  levelNames() {
+    const names = Array(LEVELS).fill(null), queue = [], d = this.data;
+    for (let i = 1; i < 0x5D; i++) {
+      const n = i <= 0x24 ? i : i - 0x24 + 0x100, s = this.mapName(n); if (s) { names[n] = s; queue.push(n); }
+    }
+    while (queue.length) {
+      const from = queue.shift(), room = names[from].endsWith(' (sala)') ? names[from] : names[from] + ' (sala)'; let exits;
+      try { exits = parseObjects(this.rawObjects(from)).filter(o => o.exit); } catch (e) { continue; }
+      for (const e of exits) {
+        let to = from & 0x100 | e.dest; if (exits[exits.length - 1].flags & 2) to = to & 0x100 | d[T_SECOND + to];
+        if (names[to] === null) { names[to] = room; queue.push(to); }
+      }
+    }
+    return names;
+  }
+}
+
+// ---------- desenho, rodando o código da ROM ----------
+const color = v => (255 << 24 | ((v >> 10 & 31) * 255 / 31 | 0) << 16 | ((v >> 5 & 31) * 255 / 31 | 0) << 8 | ((v & 31) * 255 / 31 | 0)) >>> 0;     // ABGR, a ordem do ImageData
+const blankLevel = (lv, h0, h1) => { const header = lv.header.slice(); header[0] = header[0] & 0xE0 | h0; header[1] = h1; return { number: 0x105, header, objects: [], sprites: [], spriteHeader: 0 }; };
+
+// ---------- arquivo de fase, patch IPS, ordem e conferência (iguais a src/Tools.cs) ----------
+const LEVEL_MAGIC = [...'SMA2FASE1'].map(c => c.charCodeAt(0));
+function saveLevel(lv) {
+  const o = [...LEVEL_MAGIC], u32 = v => [v & 255, v >>> 8 & 255, v >>> 16 & 255, v >>> 24];
+  for (const p of [objectBytes(lv), spriteBytes(lv), lv.objects2 ? object2Bytes(lv) : [], [lv.background, ...u32(lv.layer2), ...lv.main, ...lv.midway, lv.midwayLevel & 255, lv.midwayLevel >> 8]]) o.push(p.length & 255, p.length >> 8, ...p);
+  return Uint8Array.from(o);
+}
+// lê o arquivo como a fase into, mantendo o número e as entradas secundárias dela
+function loadLevel(d, into) {
+  if (LEVEL_MAGIC.some((v, i) => d[i] !== v)) throw new Error('Este arquivo não é uma fase salva por este editor.');
+  const parts = []; let p = LEVEL_MAGIC.length;
+  while (p + 2 <= d.length && parts.length < 4) { const n = d[p] | d[p + 1] << 8; if (p + 2 + n > d.length) break; parts.push(d.slice(p + 2, p + 2 + n)); p += 2 + n; }
+  const ends = (b, objects) => { let q = objects ? HEADER : 1; while (q < b.length && b[q] !== 0xFF) { if (q + 3 >= b.length) return false; q += (objects ? !(b[q] & 0x60) && !(b[q + 1] & 0xF0) && !b[q + 2] : hasParam(b[q + 2])) ? 4 : 3; } return q === b.length - 1; };
+  const [a, s, b, r] = parts; if (parts.length < 4 || p !== d.length || r.length !== 16 || !ends(a, true) || !ends(s, false) || b.length && !ends(b, true)) throw new Error('O arquivo da fase está incompleto ou estragado.');
+  return { number: into.number, header: a.slice(0, HEADER), objects: parseObjects(a), spriteHeader: s[0], sprites: parseSprites(s), background: r[0], layer2: (r[1] | r[2] << 8 | r[3] << 16 | r[4] << 24) >>> 0,
+    main: r.slice(5, 10), midway: r.slice(10, 14), midwayLevel: r[14] | r[15] << 8, objects2: b.length ? parseObjects(b) : null, header2: b.length ? b.slice(0, HEADER) : new Uint8Array(HEADER), entrances: structuredClone(into.entrances) };
+}
+function makeIps(before, now) {
+  const o = [new Uint8Array([80, 65, 84, 67, 72])], last = now.length - 1, differs = i => now[i] !== (i < before.length ? before[i] : 0) || i === last && now.length > before.length;     // o último byte garante o tamanho novo
+  for (let i = 0; i < now.length; i++) {
+    if (!differs(i)) continue;
+    const start = i === 0x454F46 ? i - 1 : i; let end = i + 1;        // este endereço em bytes é "EOF", que terminaria o patch
+    while (end < now.length && end - start < 0xFFFF && (differs(end) || end + 4 < now.length && differs(end + 4))) end++;
+    if (start > 0xFFFFFF) throw new Error('As mudanças passam do limite de 16 MB do formato IPS.');
+    const n = end - start; o.push(new Uint8Array([start >> 16, start >> 8, start, n >> 8, n]), now.slice(start, end)); i = end - 1;
+  }
+  o.push(new Uint8Array([69, 79, 70])); const all = new Uint8Array(o.reduce((s, b) => s + b.length, 0)); let p = 0; for (const b of o) { all.set(b, p); p += b.length; } return all;
+}
+function applyIps(rom, patch) {
+  const bad = () => { throw new Error('Este arquivo não é um patch IPS válido.'); }, need = n => { if (p + n > patch.length) bad(); };
+  let d = rom.slice(), p = 5; if (patch.length < 8 || String.fromCharCode(...patch.subarray(0, 5)) !== 'PATCH') bad();
+  for (;;) {
+    need(3); const at = patch[p] << 16 | patch[p + 1] << 8 | patch[p + 2]; p += 3; if (at === 0x454F46) return d;
+    need(2); let n = patch[p] << 8 | patch[p + 1]; const run = !n; p += 2; if (run) { need(3); n = patch[p] << 8 | patch[p + 1]; p += 2; }
+    need(run ? 1 : n); if (at + n > d.length) { const big = new Uint8Array(at + n); big.set(d); d = big; }
+    if (run) d.fill(patch[p++], at, at + n); else { d.set(patch.subarray(p, p + n), at); p += n; }
+  }
+}
+// where: 2 = na frente de tudo, 1 = um passo à frente, -1 = um passo atrás, -2 = atrás de tudo
+function reorder(list, chosen, where) {
+  if (Math.abs(where) === 2) { const mine = list.filter(b => chosen.has(b)), rest = list.filter(b => !chosen.has(b)); list.splice(0, list.length, ...(where > 0 ? [...rest, ...mine] : [...mine, ...rest])); return; }
+  for (let k = 1; k < list.length; k++) { const i = where > 0 ? list.length - 1 - k : k, to = i + where; if (chosen.has(list[i]) && !chosen.has(list[to])) [list[i], list[to]] = [list[to], list[i]]; }
+}
+// resumo e problemas da fase, como [frase, ...valores]; a primeira é sempre o resumo
+function checkLevel(rom, lv, img, fits, name) {
+  const blocks = lv.objects.filter(b => !b.exit), exits = lv.objects.filter(b => b.exit), doors = new Set(), o = [['{0} blocos, {1} sprites, {2} saídas, {3} bytes.', blocks.length, lv.sprites.length, exits.length, objectBytes(lv).length + spriteBytes(lv).length]];
+  blocks.forEach((b, i) => {
+    const c = img.cells[i]; if (c.length && (b.num === 0x0F && (b.size & 15) === 1 || b.num === 0x10 && b.size >> 4 === 1 || !b.num && (b.size === 0x47 || b.size === 0x90))) { const m = Math.min(...c); doors.add((img.vertical ? m / img.columns | 0 : m % img.columns) >> 4); }
+  });
+  const order = s => [...s].sort((a, b) => a - b);
+  for (const s of order(doors)) if (!exits.some(e => e.screen === s)) o.push(['Tela {0}: tem cano ou porta de entrar, mas nenhuma saída.', s]);
+  for (const s of order(new Set(exits.map(e => e.screen)))) {
+    const g = exits.filter(e => e.screen === s), slot = lv.number & 0x100 | g[g.length - 1].dest;
+    if (g.length > 1) o.push(['Tela {0}: há mais de uma saída; só a última vale.', s]);
+    if (s >= img.screens) o.push(['Tela {0}: a saída fica depois do fim da fase.', s]);
+    if (exits[exits.length - 1].flags & 2 && !lv.entrances.some(e => e.slot === slot) && !rom.hasEntrance(slot)) o.push(['Tela {0}: a saída leva à entrada secundária {1}, que não existe.', s, slot.toString(16).toUpperCase().padStart(3, '0')]);
+  }
+  let far = blocks.filter(b => b.screen >= img.screens).length; if (far) o.push(['{0} bloco(s) depois do fim da fase.', far]);
+  far = lv.sprites.filter(s => s.screen >= img.screens).length; if (far) o.push(['{0} sprite(s) depois do fim da fase.', far]);
+  if (lv.sprites.length > 128) o.push(['Há {0} sprites. O jogo só cria os primeiros 128.', lv.sprites.length]);
+  for (const id of new Set(lv.sprites.map(s => s.id))) if (!fits(id)) o.push(['Sprite {0} ({1}): pode sair com o desenho errado nesta fase.', id.toString(16).toUpperCase().padStart(2, '0'), name(id)]);
+  if (o.length === 1) o.push(['Nenhum problema encontrado.']);
+  return o;
+}
+
+class Renderer {
+  constructor(bytes) {
+    this.file = new RomFile(bytes); this.len = this.file.data.length;
+    const copy = new Uint8Array(this.len + 0x10000); copy.set(this.file.data); this.view = new DataView(copy.buffer);
+    const g = this.g = Gba(copy);
+    const H = this.H = { level: 0x0801CB02, entrance: 0x0801CD54, room: 0x0801D25E, object: 0x0800F3EE, objectEnd: 0x0800F5FE, sprites: 0x0803708C };
+    for (const h of Object.values(H)) g.hookMap[h - BASE >> 1] = 1;
+    this.spin = BASE + this.len + 0x10000 - 128; this.park = false; this.target = null; this.seen = []; this.list1 = this.list2 = null; this.scene = null;
+    g.runFrames(20); g.W8(G + 0x56B8, 1); g.W8(G + 0x886, 0);          // pula o menu e entra no Super Mario World
+    if (!g.runUntil(() => g.R8(G + 0x886) === 5, 400)) throw new Error('O jogo não chegou à tela de título.');
+    g.runFrames(200);
+    g.hook = pc => {
+      if (pc === H.level) g.W16(G + 0x87C, this.wanted);
+      else if (pc === H.entrance) g.R[15] = 0x0801D150;                // sem a cena de entrada de castelo ou casa
+      else if (pc === H.room) g.R[15] = 0x0801D4E0;
+      else if (pc === H.objectEnd) this.target = null;
+      else if (pc === H.sprites) { if (this.park) g.R[15] = this.spin; }
+      else {
+        const s = g.R32(STATE), second = !!g.R8(s + 0x1164), off = g.R32(s + 0x1178) - (BASE + this.len) - (second ? this.start2 : 0), l = second ? this.list2 : this.list1;     // second = lista da camada 2
+        if (!second) this.seen.push(off); this.target = l.touched[l.index.get(off)] || null;
+      }
+    };
+    this.ready = g.save();
+  }
+  // copia a ROM para o emulador com esta fase no lugar da original
+  load(lv, sprites) {
+    const g = this.g, l1 = objectBytes(lv), l2 = lv.objects2 ? object2Bytes(lv) : [], n = lv.number, f = this.file;
+    if (l1.length + sprites.length + l2.length + 200 > 0x10000) throw new Error('A fase ficou grande demais.');
+    g.rom.set(f.data); g.rom.set(l1, this.len); g.rom.set(sprites, this.len + l1.length);
+    this.view.setUint32(f.l1 + n * 4, BASE + this.len, true); this.view.setUint32(f.spr + n * 4, BASE + this.len + l1.length, true);
+    if (lv.main) { g.rom[T_BACK + n] = lv.background; lv.main.forEach((v, i) => g.rom[T_MAIN + i * LEVELS + n] = v); this.view.setUint32(f.l2 + n * 4, lv.layer2, true); }
+    this.start2 = l1.length + sprites.length; if (lv.objects2) { g.rom.set(l2, this.len + this.start2); this.view.setUint32(f.l2 + n * 4, BASE + this.len + this.start2, true); }
+    const map = d => {        // posição de cada bloco nos bytes, na ordem da lista sem as saídas
+      const l = { index: new Map(), touched: [] };
+      for (let p = HEADER; p < d.length && d[p] !== 0xFF; p += 3) {
+        const ext = !(d[p] & 0x60) && !(d[p + 1] & 0xF0);
+        if (ext && d[p + 2] === 0) { p++; continue; }
+        if (!(ext && d[p + 2] === 1)) { l.index.set(p, l.touched.length); l.touched.push(new Set()); }
+      }
+      return l;
+    };
+    this.wanted = n; this.target = null; this.seen = []; this.list1 = map(l1); this.list2 = map(l2);
+  }
+  // sempre sem sprites: não mudam os blocos, e alguns travam o carregamento
+  render(lv, layer2 = true, layer1 = true) {
+    const g = this.g; this.load(lv, [lv.spriteHeader, 0xFF]); g.load(this.ready);
+    g.onWrite = a => { if (this.target && a >= 0x2800 && a < 0x5E00) this.target.add(a); };
+    try {
+      g.W8(G + 0x886, 0x21);
+      if (!g.runUntil(() => g.R8(G + 0x886) === 0x23, 90)) throw new Error('O jogo travou ao montar esta fase.');
+      g.runFrames(3);
+    } finally { g.onWrite = null; }
+    return this.compose(layer2, layer1);
+  }
+  compose(layer2, layer1 = true) {
+    const g = this.g, s = g.R32(STATE), mode = g.R16(s + 4), flags = g.R16(s + 0x1E), screens = clamp(g.R8(s + 0x1174), 1, 32), vertical = !!(flags & 1), vertical2 = !!(flags & 2);
+    const width = vertical ? 512 : screens * 256, height = vertical ? screens * 256 : 432, columns = width / 16, img = { width, height, screens, vertical, vertical2, columns, pixels: new Uint32Array(width * height) };
+    const pal = Uint32Array.from({ length: 256 }, (_, i) => color(g.R16(0x02012C00 + i * 2))); img.pixels.fill(pal[0]);
+    const picture = g.R8(BASE + T_BACK + this.wanted) !== 0xFF, two = !picture && modeHasObjects2(mode), pages = Math.min(screens, (vertical ? 28 : 32) / (two ? 2 : 1));
+    if (layer2 && picture)
+      for (let y = 0; y < height / 16; y++) for (let x = 0; x < columns; x++) {
+        const o = (x >> 4 & 1) * 0x1B0 + y % 27 * 16 + (x & 15);
+        this.block(img, pal, x * 16, y * 16, 0x080E0B58 + (g.R8(0x02001800 + o) | g.R8(0x02001C00 + o) << 8) * 8);
+      }
+    const cells = (l, cell) => l.touched.map(t => [...new Set([...t].filter(a => cell.has(a)).map(a => cell.get(a)))]);
+    img.cells2 = two ? cells(this.list2, this.map(img, pal, mode, 0x080D9224, 0x080D9324, vertical2, s, pages, layer2)) : [];
+    img.cells = cells(this.list1, this.map(img, pal, mode, 0x080D91A4, 0x080D92A4, vertical, s, pages, layer1));
+    return img;
+  }
+  map(img, pal, mode, loTab, hiTab, vertical, s, pages, draw) {
+    const g = this.g, lo = g.R32(loTab + mode * 4), hi = g.R32(hiTab + mode * 4), cell = new Map();
+    for (let n = 0; n < pages; n++) {
+      const pl = g.R32(lo + n * 4), ph = g.R32(hi + n * 4);
+      for (let c = 0; c < (vertical ? 0x200 : 0x1B0); c++) {
+        const t = g.R8(pl + c) | (g.R8(ph + c) & 1) << 8, x = vertical ? (c & 15) + (c >> 8) * 16 : n * 16 + (c & 15), y = vertical ? n * 16 + (c >> 4 & 15) : c >> 4;
+        if (x * 16 >= img.width || y * 16 >= img.height) continue;
+        cell.set((pl & 0x3FFFF) + c, y * img.columns + x);
+        if (!draw) continue;
+        // os canos coloridos (133-139) trocam de cor a cada tela
+        this.block(img, pal, x * 16, y * 16, t >= 0x133 && t <= 0x139 ? g.R32(0x080D9808 + (n & 3) * 4) + (t - 0x133) * 8 : g.R32(s + 0xE8 + t * 4));
+      }
+    }
+    return cell;
+  }
+  block(img, pal, x, y, def) {
+    const g = this.g, vram = g.vram, px = img.pixels, w = img.width;
+    for (let q = 0; q < 4; q++) {
+      const e = g.R16(def + q * 2), bank = (e >> 12) * 16, fx = e & 0x400 ? 7 : 0, fy = e & 0x800 ? 7 : 0, src = (e & 0x3FF) * 32, at = (y + (q & 1) * 8) * w + x + (q >> 1) * 8;
+      for (let j = 0; j < 8; j++) {
+        const row = src + (j ^ fy) * 4, dst = at + j * w;
+        for (let i = 0; i < 8; i++) { const k = i ^ fx, v = vram[row + (k >> 1)] >> (k & 1) * 4 & 15; if (v) px[dst + i] = pal[bank + v]; }
+      }
+    }
+  }
+  // um bloco sozinho, com os gráficos e cores de lv; null = não existe neste tileset
+  icon(lv, num, size) {
+    const t = blankLevel(lv, 2, 0); t.objects.push({ num, size, screen: 1, x: 4, y: 10 });
+    const img = this.render(t, false), c = img.cells[0]; if (!c.length) return null;
+    const cols = img.columns, xs = c.map(v => v % cols), ys = c.map(v => v / cols | 0), x0 = Math.min(...xs), y0 = Math.min(...ys), back = img.pixels[0];
+    const width = Math.min(16, Math.max(...xs) - x0 + 1) * 16, height = Math.min(16, Math.max(...ys) - y0 + 1) * 16, pixels = new Uint32Array(width * height);
+    for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) { const p = img.pixels[(y0 * 16 + y) * img.width + x0 * 16 + x]; if (p !== back) pixels[y * width + x] = p; }
+    return { left: 0, top: 0, width, height, pixels };
+  }
+  // sprite desenhado pelo próprio jogo numa fase vazia; null = sem desenho próprio
+  sprite(lv, sp) {
+    if (sp.id >= 0xEA) return null;
+    const g = this.g, x = 8 | sp.x & 1, y = 20 | sp.y & 1, key = sceneKey(lv);
+    if (this.scene !== key) {
+      this.scene = null;
+      const t = blankLevel(lv, 3, 0x20); t.objects.push({ num: 0x1A, size: 0x0F, screen: 0, x: 0, y: 26 });      // a bolha de lava trava o jogo sem lava
+      this.load(t, [0, 0xFF]); this.view.setUint16(this.spin - BASE, 0xE7FE, true); g.load(this.ready); g.W8(G + 0x886, 0x21); this.park = true;
+      try { if (!g.runUntil(() => g.R[15] === this.spin, 60)) throw new Error('O jogo travou ao preparar os sprites.'); } finally { this.park = false; }
+      this.sceneState = g.save(); this.sceneRom = g.rom.slice(); this.empty = this.capture([0, 0xFF]); this.scene = key;
+    }
+    try {
+      const list = this.capture(spriteBytes({ spriteHeader: 0, sprites: [{ id: sp.id, extra: sp.extra, param: 0, screen: 0, x, y }] }));
+      for (const o of this.empty) { const i = list.indexOf(o); if (i >= 0) list.splice(i, 1); }                  // tira Mario e placar
+      return this.drawSprite(list, x * 16 - g.R16(G + 0x8C4), y * 16 - g.R16(G + 0x8C8));
+    } catch (e) { return null; }
+  }
+  capture(bytes) {
+    const g = this.g, at = this.len + 0x10000 - 64, list = [];
+    g.rom.set(this.sceneRom); g.load(this.sceneState); g.rom.set(bytes, at); g.W32(g.R32(STATE) + 0x1194, BASE + at); g.R[15] = this.H.sprites; g.runFrames(6);
+    for (let i = 0; i < 128; i++) {
+      const a = g.R32(0x03002C28 + i * 8), y = a & 255; if ((a >> 8 & 3) === 2 || y >= 160 && y < 192) continue;
+      list.push((a >>> 0) + ',' + g.R16(0x03002C28 + i * 8 + 4));
+    }
+    return list;
+  }
+  drawSprite(list, ox, oy) {
+    const g = this.g, SIZES = [8, 8, 16, 16, 32, 32, 64, 64, 16, 8, 32, 8, 32, 16, 64, 32, 8, 16, 8, 32, 16, 32, 32, 64];
+    const parts = list.map(o => {
+      const [a, b] = o.split(',').map(Number); let k = ((a >>> 14 & 3) * 4 + (a >>> 30)) * 2, x = a >>> 16 & 511, y = a & 255; if (k >= SIZES.length) k = 0; if (x >= 256) x -= 512; if (y >= 192) y -= 256;
+      const plain = !(a >> 8 & 1); return { x: x - ox, y: y - oy, w: SIZES[k], h: SIZES[k + 1], tile: b & 0x3FF, bank: b >> 12, pri: b >> 10 & 3, fx: plain && a >>> 28 & 1, fy: plain && a >>> 29 & 1 };
+    }).filter(p => p.x + p.w > -112 && p.x < 112 && p.y + p.h > -112 && p.y < 80);
+    if (!parts.length) return null;
+    const left = Math.min(...parts.map(p => p.x)), top = Math.min(...parts.map(p => p.y)), width = Math.max(...parts.map(p => p.x + p.w)) - left, height = Math.max(...parts.map(p => p.y + p.h)) - top;
+    const pixels = new Uint32Array(width * height), linear = g.io[0] & 0x40; let any = false;
+    for (const p of parts.map((p, i) => [p.pri * 1000 + i, p]).sort((a, b) => b[0] - a[0]).map(q => q[1]))
+      for (let y = 0; y < p.h; y++) for (let x = 0; x < p.w; x++) {
+        const sx = p.fx ? p.w - 1 - x : x, sy = p.fy ? p.h - 1 - y : y, t = p.tile + (sx >> 3) + (sy >> 3) * (linear ? p.w >> 3 : 32);
+        const c = g.vram[0x10000 + (t & 0x3FF) * 32 + (sy & 7) * 4 + ((sx & 7) >> 1)] >> (sx & 1) * 4 & 15; if (!c) continue;
+        any = true; pixels[(p.y - top + y) * width + p.x - left + x] = color(g.R16(0x02012E00 + (p.bank * 16 + c) * 2));
+      }
+    return any ? { left, top, width, height, pixels } : null;
+  }
+}
+const sceneKey = lv => [lv.header[2] % 16, lv.header[3] % 64, lv.header[4] % 16, lv.header[0] >> 5].join();
+
+// dentro do Worker: um pedido por vez, resposta com o mesmo número
+if (typeof document === 'undefined') {
+  let r;
+  onmessage = e => {
+    const { id, op, args } = e.data;
+    try {
+      const out = op === 'open' ? (r = new Renderer(args[0]), true) : r[op](...args);
+      postMessage({ id, out }, out && out.pixels ? [out.pixels.buffer] : []);
+    } catch (err) { postMessage({ id, error: err.message }); }
+  };
+}
+
+</script>
+<script>
+const TEXTS = {"codes":["pt-BR","en-US","es-ES"],"names":["Português (Brasil)","English (US)","Español"],"rows":{"Abra a ROM do Super Mario Advance 2 (USA) em Arquivo > Abrir":["Open the Super Mario Advance 2 (USA) ROM in File > Open","Abre la ROM de Super Mario Advance 2 (USA) en Archivo > Abrir"],"Saída: entrada {0}":["Exit: entrance {0}","Salida: entrada {0}"],"Saída: fase {0}":["Exit: level {0}","Salida: nivel {0}"],"Entrada {0}":["Entrance {0}","Entrada {0}"],"Ponto médio":["Midway point","Punto medio"],"Início":["Start","Inicio"],"Bloco especial {0}: ":["Special block {0}: ","Bloque especial {0}: "],"Bloco {0}: ":["Block {0}: ","Bloque {0}: "],"Sprite {0}: ":["Sprite {0}: ","Sprite {0}: "],"Clique na fase para colocar: {0}   (Esc para parar)":["Click the level to place: {0}   (Esc to stop)","Haz clic en el nivel para colocar: {0}   (Esc para parar)"],"Esta não é a ROM do Super Mario Advance 2 versão USA (código AA2E).":["This is not the USA version of the Super Mario Advance 2 ROM (code AA2E).","Esta no es la ROM de Super Mario Advance 2 versión USA (código AA2E)."],"As tabelas de fases desta ROM não estão no lugar esperado.":["The level tables of this ROM are not where they should be.","Las tablas de niveles de esta ROM no están en el lugar esperado."],"Ponteiro de fase inválido.":["Invalid level pointer.","Puntero de nivel no válido."],"Dados da fase corrompidos (sem marca de fim).":["Damaged level data (no end marker).","Datos del nivel dañados (sin marca de fin)."],"A mensagem tem {0} linhas. O máximo é 8.":["The message has {0} lines. The maximum is 8.","El mensaje tiene {0} líneas. El máximo es 8."],"O jogo não tem a letra {0} (linha {1}).":["The game does not have the character {0} (line {1}).","El juego no tiene la letra {0} (línea {1})."],"A linha {0} tem {1} letras. O máximo é 24.":["Line {0} has {1} characters. The maximum is 24.","La línea {0} tiene {1} letras. El máximo es 24."],"Esta fase não tem nome no mapa.":["This level has no name on the map.","Este nivel no tiene nombre en el mapa."],"O nome precisa ter de 1 a 19 letras.":["The name must have 1 to 19 characters.","El nombre debe tener de 1 a 19 letras."],"O mapa não tem a letra {0}. Use A a Z, 1 a 7 e ! . - , ? # '":["The map does not have the character {0}. Use A to Z, 1 to 7 and ! . - , ? # '","El mapa no tiene la letra {0}. Usa A a Z, 1 a 7 y ! . - , ? # '"],"(sala)":["(room)","(sala)"],"Não há mais espaço na ROM.":["There is no space left in the ROM.","No queda espacio en la ROM."],"O jogo não chegou à tela de título.":["The game did not reach the title screen.","El juego no llegó a la pantalla de título."],"A fase ficou grande demais.":["The level is too big.","El nivel quedó demasiado grande."],"O jogo travou ao montar esta fase.":["The game froze while building this level.","El juego se colgó al montar este nivel."],"O jogo travou ao preparar os sprites.":["The game froze while preparing the sprites.","El juego se colgó al preparar los sprites."],"Só os que combinam com os gráficos desta fase":["Only those that match this level's graphics","Solo los que combinan con los gráficos de este nivel"],"Clique num bloco e depois clique na fase para colocar.":["Click a block, then click the level to place it.","Haz clic en un bloque y luego en el nivel para colocarlo."],"Selecionar":["Select","Seleccionar"],"+ Colocar":["+ Place","+ Colocar"],"Como Mario chega":["How Mario arrives","Cómo llega Mario"],"Tela onde fica a saída":["Screen of the exit","Pantalla de la salida"],"Leva para":["Leads to","Lleva a"],"Número (hex)":["Number (hex)","Número (hex)"],"Abrir o destino":["Open destination","Abrir el destino"],"Pronto":["Ready","Listo"],"&Arquivo":["&File","&Archivo"],"&Abrir ROM...":["&Open ROM...","&Abrir ROM..."],"ROM de GBA":["GBA ROM","ROM de GBA"],"Todos":["All","Todos"],"&Salvar":["&Save","&Guardar"],"Salvar &como...":["Save &as...","Guardar &como..."],"&Testar esta fase":["&Test this level","&Probar este nivel"],"Salvar e testar o &jogo desde o início":["Save and test the &game from the start","Guardar y probar el &juego desde el inicio"],"Escolher &emulador...":["Choose &emulator...","Elegir &emulador..."],"E&xportar fase...":["E&xport level...","E&xportar nivel..."],"&Importar fase...":["&Import level...","&Importar nivel..."],"Salvar a &imagem da fase...":["Save level i&mage...","Guardar la i&magen del nivel..."],"Criar &patch IPS...":["Create IPS &patch...","Crear parc&he IPS..."],"Aplicar pa&tch IPS...":["App&ly IPS patch...","Ap&licar parche IPS..."],"Sai&r":["&Quit","&Salir"],"&Editar":["&Edit","&Editar"],"&Desfazer":["&Undo","&Deshacer"],"&Refazer":["&Redo","&Rehacer"],"Recor&tar":["Cu&t","Cor&tar"],"&Copiar":["&Copy","&Copiar"],"C&olar":["&Paste","&Pegar"],"&Apagar":["&Delete","&Borrar"],"Apagar t&udo":["Delete a&ll","Borrar t&odo"],"Selecionar &tudo":["Select &all","&Seleccionar todo"],"Colocar por &número...":["Insert by &number...","Colocar por &número..."],"Trazer para a &frente":["Bring to &front","Traer al &frente"],"A&vançar":["Bring for&ward","A&vanzar"],"Rec&uar":["Send bac&kward","Retroced&er"],"Enviar para &trás":["Send to &back","Enviar al fo&ndo"],"E&xibir":["&View","&Ver"],"&Grade":["&Grid","&Cuadrícula"],"&Sprites":["&Sprites","&Sprites"],"&Entradas e saídas":["&Entrances and exits","&Entradas y salidas"],"Camada &1":["Layer &1","Capa &1"],"Camada &2 / fundo":["Layer &2 / background","Capa &2 / fondo"],"&Tela do jogo":["Game s&creen","&Pantalla del juego"],"&Números dos sprites":["Sprite &numbers","&Números de los sprites"],"&Aumentar zoom":["Zoom &in","&Aumentar zoom"],"&Diminuir zoom":["Zoom &out","&Reducir zoom"],"&Ferramentas":["&Tools","&Herramientas"],"&Mensagens do jogo...":["Game &messages...","&Mensajes del juego..."],"&Conferir fase":["&Check level","&Revisar nivel"],"&Nome da fase no mapa...":["Level &name on the map...","&Nombre del nivel en el mapa..."],"&Opções":["&Options","&Opciones"],"&Idioma":["&Language","&Idioma"],"Automático (o do Windows)":["Automatic (Windows language)","Automático (el de Windows)"],"Aj&uda":["&Help","A&yuda"],"&Controles":["&Controls","&Controles"],"COLOCAR: clique num bloco ou sprite na lista da esquerda e depois clique na fase.\nCada clique coloca mais um. Esc volta para o modo Selecionar.\nO botão direito coloca o item da lista em qualquer modo.\n\nSELECIONAR: clique e arraste para mover. Ctrl + clique soma à seleção.\nArrastar no vazio seleciona uma área. O quadrado branco no canto muda o tamanho.\n\nSetas: mover    Shift + setas: mudar tamanho    Delete: apagar    = e -: avançar e recuar\nPage Up / Page Down: fase anterior / seguinte\nRoda: rolar    Shift + roda: rolar para o lado    Ctrl + roda: zoom\n\nA aba da esquerda decide o que você edita: blocos, sprites, dados da fase ou entradas e saídas.\nF5 abre o emulador direto nesta fase, sem salvar a ROM.":["PLACE: click a block or sprite in the list on the left, then click the level.\nEach click places one more. Esc goes back to Select mode.\nThe right button places the item from the list in any mode.\n\nSELECT: click and drag to move. Ctrl + click adds to the selection.\nDrag over an empty spot to select an area. The white square in the corner changes the size.\n\nArrows: move    Shift + arrows: change size    Delete: delete    = and -: forward and backward\nPage Up / Page Down: previous / next level\nWheel: scroll    Shift + wheel: scroll sideways    Ctrl + wheel: zoom\n\nThe tab on the left decides what you edit: blocks, sprites, level data or entrances and exits.\nF5 opens the emulator right in this level, without saving the ROM.","COLOCAR: haz clic en un bloque o sprite de la lista de la izquierda y luego en el nivel.\nCada clic coloca uno más. Esc vuelve al modo Seleccionar.\nEl botón derecho coloca el elemento de la lista en cualquier modo.\n\nSELECCIONAR: haz clic y arrastra para mover. Ctrl + clic suma a la selección.\nArrastra en un lugar vacío para seleccionar un área. El cuadrado blanco de la esquina cambia el tamaño.\n\nFlechas: mover    Shift + flechas: cambiar tamaño    Supr: borrar    = y -: avanzar y retroceder\nRe Pág / Av Pág: nivel anterior / siguiente\nRueda: desplazar    Shift + rueda: desplazar de lado    Ctrl + rueda: zoom\n\nLa pestaña de la izquierda decide qué editas: bloques, sprites, datos del nivel o entradas y salidas.\nF5 abre el emulador directamente en este nivel, sin guardar la ROM."],"Controles":["Controls","Controles"],"Fase:":["Level:","Nivel:"],"Digite uma fase de 000 a 1FF.":["Type a level from 000 to 1FF.","Escribe un nivel de 000 a 1FF."],"Ir":["Go","Ir"],"Desfazer":["Undo","Deshacer"],"Refazer":["Redo","Rehacer"],"Zoom −":["Zoom −","Zoom −"],"Zoom +":["Zoom +","Zoom +"],"Salvar":["Save","Guardar"],"▶ Testar fase (F5)":["▶ Test level (F5)","▶ Probar nivel (F5)"],"Camada 1 (principal)":["Layer 1 (main)","Capa 1 (principal)"],"Camada 2 (blocos de trás)":["Layer 2 (back blocks)","Capa 2 (bloques de atrás)"],"Blocos":["Blocks","Bloques"],"Procurar bloco (nome ou número):":["Search block (name or number):","Buscar bloque (nombre o número):"],"Sprites":["Sprites","Sprites"],"Procurar sprite (nome ou número):":["Search sprite (name or number):","Buscar sprite (nombre o número):"],"Fase":["Level","Nivel"],"Entradas e saídas":["Entrances and exits","Entradas y salidas"],"Número":["Number","Número"],"Tamanho":["Size","Tamaño"],"Extra":["Extra","Extra"],"Parâm.":["Param.","Parám."],"(não existe neste tileset)":["(does not exist in this tileset)","(no existe en este tileset)"],"(invisível)":["(invisible)","(invisible)"],"No jogo aparece com os gráficos:":["In the game it appears with the graphics:","En el juego aparece con los gráficos:"],"O jogo original não usa este sprite.":["The original game does not use this sprite.","El juego original no usa este sprite."],"Nesta fase o desenho pode sair errado (veja a aba Fase).":["In this level it may look wrong (see the Level tab).","En este nivel el dibujo puede salir mal (mira la pestaña Nivel)."],"Nesta fase a camada 2 é uma imagem de fundo.\n\nPara colocar blocos nela, abra a aba Fase e escolha em Fundo: \"Blocos (camada 2 editável)\".":["In this level, layer 2 is a background image.\n\nTo place blocks on it, open the Level tab and choose in Background: \"Blocks (editable layer 2)\".","En este nivel la capa 2 es una imagen de fondo.\n\nPara colocar bloques en ella, abre la pestaña Nivel y elige en Fondo: \"Bloques (capa 2 editable)\"."],"Música":["Music","Música"],"Tempo":["Time","Tiempo"],"Número de telas":["Number of screens","Número de pantallas"],"Tipo da fase":["Level type","Tipo de nivel"],"Blocos (tileset)":["Blocks (tileset)","Bloques (tileset)"],"Gráficos dos sprites":["Sprite graphics","Gráficos de los sprites"],"Blocos (camada 2 editável)":["Blocks (editable layer 2)","Bloques (capa 2 editable)"],"Fundo":["Background","Fondo"],"Cor de trás":["Back color","Color de atrás"],"Cor {0}":["Color {0}","Color {0}"],"Cores do fundo":["Background colors","Colores del fondo"],"Cores dos blocos":["Block colors","Colores de los bloques"],"Cores dos sprites":["Sprite colors","Colores de los sprites"],"Camada 3":["Layer 3","Capa 3"],"Rolagem vertical":["Vertical scroll","Desplazamiento vertical"],"Rolagem do fundo":["Background scroll","Desplazamiento del fondo"],"Memória de itens":["Item memory","Memoria de objetos"],"Memória de sprites":["Sprite memory","Memoria de sprites"],"Sprites boiam na água":["Sprites float on water","Los sprites flotan en el agua"],"Não":["No","No"],"Sim":["Yes","Sí"],"(ex.: {0})":["(e.g. {0})","(ej.: {0})"],"(o jogo não usa)":["(not used by the game)","(el juego no lo usa)"],"+ Saída":["+ Exit","+ Salida"],"+ Entrada secundária":["+ Secondary entrance","+ Entrada secundaria"],"Apagar":["Delete","Borrar"],"Tela {0}":["Screen {0}","Pantalla {0}"],"Uma fase (pelo início dela)":["A level (from its start)","Un nivel (por su inicio)"],"Uma entrada secundária":["A secondary entrance","Una entrada secundaria"],"Arraste Início, Ponto médio e Entrada na fase para mudar onde Mario aparece. A saída vale para todos os canos e portas da tela dela.":["Drag Start, Midway point and Entrance in the level to change where Mario appears. The exit applies to all pipes and doors on its screen.","Arrastra Inicio, Punto medio y Entrada en el nivel para cambiar dónde aparece Mario. La salida vale para todos los tubos y puertas de su pantalla."],"O jogo só liga fases da mesma metade: desta fase, use números de {0} a {1}.":["The game only links levels in the same half: from this level, use numbers from {0} to {1}.","El juego solo conecta niveles de la misma mitad: desde este nivel, usa números de {0} a {1}."],"Início da fase (vindo do mapa)":["Level start (from the map)","Inicio del nivel (desde el mapa)"],"Entrada secundária {0}":["Secondary entrance {0}","Entrada secundaria {0}"],"Recomeça na fase (hex)":["Restarts in level (hex)","Reinicia en el nivel (hex)"],"Fase {0}":["Level {0}","Nivel {0}"],"Todas as telas desta fase já têm uma saída.":["Every screen of this level already has an exit.","Todas las pantallas de este nivel ya tienen una salida."],"Não há mais números livres de entrada secundária.":["There are no free secondary entrance numbers left.","No quedan números libres de entrada secundaria."],"Não foi possível abrir a ROM.":["Could not open the ROM.","No se pudo abrir la ROM."],"Não foi possível abrir a fase {0}.":["Could not open level {0}.","No se pudo abrir el nivel {0}."],"Edição desfeita: o jogo não consegue montar a fase assim.":["Edit undone: the game cannot build the level like this.","Cambio deshecho: el juego no puede montar el nivel así."],"A fase não foi gravada na memória.":["The level was not written to memory.","El nivel no se grabó en la memoria."],"O início não pode ser apagado, só movido. O ponto médio some quando você apaga o bloco dele na aba Blocos.":["The start cannot be deleted, only moved. The midway point goes away when you delete its block in the Blocks tab.","El inicio no se puede borrar, solo mover. El punto medio desaparece cuando borras su bloque en la pestaña Bloques."],"{0} item(ns) copiado(s)":["{0} item(s) copied","{0} elemento(s) copiado(s)"],"O que foi copiado não cabe nesta fase.":["What was copied does not fit in this level.","Lo copiado no cabe en este nivel."],"Nada selecionado":["Nothing selected","Nada seleccionado"],"{0} selecionados":["{0} selected","{0} seleccionados"],"Fase {0}   {1} blocos   {2} sprites":["Level {0}   {1} blocks   {2} sprites","Nivel {0}   {1} bloques   {2} sprites"],"Salvar as mudanças na ROM?":["Save the changes to the ROM?","¿Guardar los cambios en la ROM?"],"Esta é a ROM original. Para protegê-la, salve sua versão com outro nome.":["This is the original ROM. To protect it, save your version under another name.","Esta es la ROM original. Para protegerla, guarda tu versión con otro nombre."],"editada":["edited","editada"],"Esse arquivo é a ROM original. Escolha outro nome.":["That file is the original ROM. Choose another name.","Ese archivo es la ROM original. Elige otro nombre."],"Salvo em {0}":["Saved to {0}","Guardado en {0}"],"A ROM não foi salva.":["The ROM was not saved.","La ROM no se guardó."],"Emulador":["Emulator","Emulador"],"Escolha o emulador de GBA":["Choose the GBA emulator","Elige el emulador de GBA"],"Não deu para guardar a escolha.":["Could not store the choice.","No se pudo guardar la elección."],"Fase do SMA2":["SMA2 level","Nivel de SMA2"],"O arquivo não foi salvo.":["The file was not saved.","El archivo no se guardó."],"A fase não foi importada.":["The level was not imported.","El nivel no se importó."],"Imagem PNG":["PNG image","Imagen PNG"],"O patch guarda só as suas mudanças, sem o jogo dentro.\nEscolha agora a ROM original, para comparar.":["The patch holds only your changes, without the game inside.\nNow choose the original ROM to compare with.","El parche guarda solo tus cambios, sin el juego dentro.\nElige ahora la ROM original para comparar."],"Patch IPS":["IPS patch","Parche IPS"],"O patch não foi aplicado.":["The patch was not applied.","El parche no se aplicó."],"Patch aplicado. A ROM no disco só muda quando você salvar.":["Patch applied. The ROM on disk only changes when you save.","Parche aplicado. La ROM del disco solo cambia cuando guardes."],"Conferir fase {0}":["Check level {0}","Revisar nivel {0}"],"Nome da fase no mapa":["Level name on the map","Nombre del nivel en el mapa"],"Até 19 letras: A a Z, 1 a 7 e ! . - , ? # '":["Up to 19 characters: A to Z, 1 to 7 and ! . - , ? # '","Hasta 19 letras: A a Z, 1 a 7 y ! . - , ? # '"],"O nome não foi trocado.":["The name was not changed.","El nombre no se cambió."],"Cancelar":["Cancel","Cancelar"],"Colocar por número":["Insert by number","Colocar por número"],"Número do sprite, em hexadecimal (00 a FE)":["Sprite number, in hexadecimal (00 to FE)","Número del sprite, en hexadecimal (00 a FE)"],"Número e tamanho do bloco, em hexadecimal (ex.: 14 2F)":["Block number and size, in hexadecimal (e.g. 14 2F)","Número y tamaño del bloque, en hexadecimal (ej.: 14 2F)"],"Esse número não vale.":["That number is not valid.","Ese número no vale."],"Testando a fase {0}. A ROM salva não mudou.":["Testing level {0}. The saved ROM did not change.","Probando el nivel {0}. La ROM guardada no cambió."],"O teste não abriu.":["The test did not open.","La prueba no se abrió."],"O emulador não abriu.":["The emulator did not open.","El emulador no se abrió."],"Mensagens do jogo":["Game messages","Mensajes del juego"],"(vazia)":["(empty)","(vacío)"],"Até 8 linhas de 24 letras. O jogo tem letras sem acento e alguns acentos (é, à, á, í, ó, ú, â, ê, ô, ç, ñ). Os itens com 'b' são a segunda versão da mesma mensagem.":["Up to 8 lines of 24 characters. The game has plain letters and some accented ones (é, à, á, í, ó, ú, â, ê, ô, ç, ñ). Items with 'b' are the second version of the same message.","Hasta 8 líneas de 24 letras. El juego tiene letras sin acento y algunas con acento (é, à, á, í, ó, ú, â, ê, ô, ç, ñ). Los elementos con 'b' son la segunda versión del mismo mensaje."],"Aplicar":["Apply","Aplicar"],"Fechar":["Close","Cerrar"],"Fechar e perder a mudança desta mensagem?":["Close and lose the change to this message?","¿Cerrar y perder el cambio de este mensaje?"],"Koopa verde sem casco":["Green Koopa without shell","Koopa verde sin caparazón"],"Koopa vermelho sem casco":["Red Koopa without shell","Koopa rojo sin caparazón"],"Koopa azul sem casco":["Blue Koopa without shell","Koopa azul sin caparazón"],"Koopa amarelo sem casco":["Yellow Koopa without shell","Koopa amarillo sin caparazón"],"Koopa verde":["Green Koopa","Koopa verde"],"Koopa vermelho":["Red Koopa","Koopa rojo"],"Koopa azul":["Blue Koopa","Koopa azul"],"Koopa amarelo":["Yellow Koopa","Koopa amarillo"],"Parakoopa verde voando à esquerda":["Green Parakoopa flying left","Parakoopa verde volando a la izquierda"],"Parakoopa verde pulando":["Green Parakoopa bouncing","Parakoopa verde saltando"],"Parakoopa vermelho vertical":["Red Parakoopa, vertical","Parakoopa rojo vertical"],"Parakoopa vermelho horizontal":["Red Parakoopa, horizontal","Parakoopa rojo horizontal"],"Parakoopa amarelo":["Yellow Parakoopa","Parakoopa amarillo"],"Bob-omb":["Bob-omb","Bob-omb"],"Fechadura":["Keyhole","Cerradura"],"Goomba":["Goomba","Goomba"],"Goomba com asas":["Winged Goomba","Goomba con alas"],"Buzzy Beetle":["Buzzy Beetle","Buzzy Beetle"],"(sem uso)":["(unused)","(sin uso)"],"Spiny":["Spiny","Spiny"],"Spiny caindo":["Falling Spiny","Spiny cayendo"],"Peixe horizontal":["Horizontal fish","Pez horizontal"],"Peixe vertical":["Vertical fish","Pez vertical"],"Peixe voador":["Flying fish","Pez volador"],"Peixe que pula":["Jumping fish","Pez que salta"],"Mensagem da 1ª fase":["1st level message","Mensaje del 1.er nivel"],"Planta Piranha clássica":["Classic Piranha Plant","Planta Piraña clásica"],"Bola de futebol":["Football","Balón de fútbol americano"],"Bullet Bill":["Bullet Bill","Bullet Bill"],"Chama saltitante":["Hopping flame","Llama saltarina"],"Lakitu":["Lakitu","Lakitu"],"Magikoopa":["Magikoopa","Magikoopa"],"Magia do Magikoopa":["Magikoopa's magic","Magia de Magikoopa"],"Moeda móvel":["Moving coin","Moneda móvil"],"Koopa verde na grade (vertical)":["Green Koopa on net (vertical)","Koopa verde en la reja (vertical)"],"Koopa vermelho na grade (vertical)":["Red Koopa on net (vertical)","Koopa rojo en la reja (vertical)"],"Koopa verde na grade (horizontal)":["Green Koopa on net (horizontal)","Koopa verde en la reja (horizontal)"],"Koopa vermelho na grade (horizontal)":["Red Koopa on net (horizontal)","Koopa rojo en la reja (horizontal)"],"Thwomp":["Thwomp","Thwomp"],"Thwimp":["Thwimp","Thwimp"],"Big Boo":["Big Boo","Big Boo"],"Koopaling":["Koopaling","Koopaling"],"Planta Piranha invertida":["Upside-down Piranha Plant","Planta Piraña invertida"],"Raio do Sumo Bro":["Sumo Bro's lightning","Rayo de Sumo Bro"],"Ovo de Yoshi":["Yoshi egg","Huevo de Yoshi"],"Yoshi bebê verde":["Green baby Yoshi","Yoshi bebé verde"],"Spike Top":["Spike Top","Spike Top"],"Trampolim":["Springboard","Trampolín"],"Dry Bones que joga ossos":["Dry Bones that throws bones","Dry Bones que lanza huesos"],"Bony Beetle":["Bony Beetle","Bony Beetle"],"Dry Bones":["Dry Bones","Dry Bones"],"Podoboo (bolha de lava)":["Podoboo (lava bubble)","Podoboo (burbuja de lava)"],"Bola de fogo de chefe":["Boss fireball","Bola de fuego de jefe"],"Yoshi verde":["Green Yoshi","Yoshi verde"],"Boo":["Boo","Boo"],"Eerie":["Eerie","Eerie"],"Eerie em onda":["Eerie, wave motion","Eerie en onda"],"Urchin fixo":["Urchin, fixed","Urchin fijo"],"Urchin de parede a parede":["Urchin, wall to wall","Urchin de pared a pared"],"Urchin que contorna":["Urchin, wall following","Urchin que rodea paredes"],"Rip Van Fish":["Rip Van Fish","Rip Van Fish"],"P-Switch":["P-Switch","P-Switch"],"Para-Goomba":["Para-Goomba","Para-Goomba"],"Para-Bomb":["Para-Bomb","Para-Bomb"],"Golfinho de salto longo":["Dolphin, long jump","Delfín de salto largo"],"Golfinho de vai e vem":["Dolphin, back and forth","Delfín de ida y vuelta"],"Golfinho vertical":["Dolphin, vertical","Delfín vertical"],"Torpedo Ted":["Torpedo Ted","Torpedo Ted"],"Moedas direcionais":["Directional coins","Monedas direccionales"],"Chuck cavador":["Diggin' Chuck","Chuck excavador"],"Peixe nadador e saltador":["Swimming and jumping fish","Pez nadador y saltador"],"Pedra do Chuck":["Chuck's rock","Roca de Chuck"],"Cano que cresce":["Growing pipe","Tubo que crece"],"Orbe de fim de fase":["Goal sphere","Orbe de fin de nivel"],"Lakitu do cano":["Pipe Lakitu","Lakitu del tubo"],"Bloco explosivo":["Exploding block","Bloque explosivo"],"Monty Mole do chão":["Ground Monty Mole","Monty Mole del suelo"],"Monty Mole da parede":["Wall Monty Mole","Monty Mole de la pared"],"Piranha saltadora":["Jumping Piranha Plant","Piraña saltarina"],"Piranha saltadora com fogo":["Jumping Piranha Plant with fire","Piraña saltarina con fuego"],"Ninji":["Ninji","Ninji"],"Buraco móvel (casa fantasma)":["Moving hole (ghost house)","Agujero móvil (casa encantada)"],"Bloco de arremesso":["Throw block","Bloque lanzable"],"Porta da grade":["Net door","Puerta de la reja"],"Plataforma xadrez horizontal":["Checkered platform, horizontal","Plataforma a cuadros horizontal"],"Pedra voadora horizontal":["Flying rock, horizontal","Roca voladora horizontal"],"Plataforma xadrez vertical":["Checkered platform, vertical","Plataforma a cuadros vertical"],"Pedra voadora vertical":["Flying rock, vertical","Roca voladora vertical"],"Ponte de blocos horiz./vert.":["Block bridge, horiz./vert.","Puente de bloques horiz./vert."],"Ponte de blocos horizontal":["Block bridge, horizontal","Puente de bloques horizontal"],"Plataforma marrom na água":["Brown platform on water","Plataforma marrón en el agua"],"Plataforma xadrez na água":["Checkered platform on water","Plataforma a cuadros en el agua"],"Plataforma laranja na água":["Orange platform on water","Plataforma naranja en el agua"],"Plataforma laranja voadora":["Flying orange platform","Plataforma naranja voladora"],"Plataforma na corrente":["Platform on a chain","Plataforma en la cadena"],"Interruptor de palácio":["Palace switch","Interruptor de palacio"],"Caveiras flutuantes":["Floating skulls","Calaveras flotantes"],"Plataforma marrom em trilho":["Line-guided brown platform","Plataforma marrón en riel"],"Plataforma xadrez em trilho":["Line-guided checkered platform","Plataforma a cuadros en riel"],"Corda em trilho":["Line-guided rope","Cuerda en riel"],"Serra em trilho":["Line-guided chainsaw","Sierra en riel"],"Serra invertida em trilho":["Line-guided upside-down chainsaw","Sierra invertida en riel"],"Triturador em trilho":["Line-guided grinder","Triturador en riel"],"Fuzzy em trilho":["Line-guided Fuzzy","Fuzzy en riel"],"Nuvem do jogo de moedas":["Coin game cloud","Nube del juego de monedas"],"Trampolim de parede (esq.)":["Wall springboard (left)","Trampolín de pared (izq.)"],"Trampolim de parede (dir.)":["Wall springboard (right)","Trampolín de pared (der.)"],"Bloco sólido invisível":["Invisible solid block","Bloque sólido invisible"],"Dino Rhino":["Dino Rhino","Dino Rhino"],"Dino Torch":["Dino Torch","Dino Torch"],"Pokey":["Pokey","Pokey"],"Super Koopa capa vermelha":["Super Koopa, red cape","Super Koopa capa roja"],"Super Koopa capa amarela":["Super Koopa, yellow cape","Super Koopa capa amarilla"],"Super Koopa no chão":["Super Koopa on the ground","Super Koopa en el suelo"],"Cogumelo":["Mushroom","Champiñón"],"Flor de fogo":["Fire Flower","Flor de fuego"],"Estrela":["Star","Estrella"],"Pena":["Feather","Pluma"],"Vida extra":["1-Up","Vida extra"],"Broto de vinha":["Growing vine","Brote de enredadera"],"Fogos":["Fireworks","Fuegos artificiales"],"Fita de chegada":["Goal tape","Cinta de meta"],"Princesa Peach":["Princess Peach","Princesa Peach"],"Balão":["Balloon","Globo"],"Moeda vermelha voadora":["Flying red coin","Moneda roja voladora"],"Vida dourada voadora":["Flying golden 1-Up","Vida dorada voladora"],"Chave":["Key","Llave"],"Item que muda":["Changing item","Objeto que cambia"],"Jogo bônus":["Bonus game","Juego de bonificación"],"Bloco ? voador (esquerda)":["Flying ? block (left)","Bloque ? volador (izquierda)"],"Bloco ? voador (vai e vem)":["Flying ? block (back and forth)","Bloque ? volador (ida y vuelta)"],"Wiggler":["Wiggler","Wiggler"],"Nuvem do Lakitu":["Lakitu's cloud","Nube de Lakitu"],"Gaiola com asas":["Winged cage","Jaula con alas"],"Esmagador da camada 3":["Layer 3 smasher","Aplastador de la capa 3"],"Pássaro da casa do Yoshi":["Yoshi's House bird","Pájaro de la casa de Yoshi"],"Fumaça da casa do Yoshi":["Yoshi's House smoke","Humo de la casa de Yoshi"],"Saída lateral":["Side exit","Salida lateral"],"Saída da casa fantasma":["Ghost house exit","Salida de la casa encantada"],"Buraco de transporte":["Warp hole","Agujero de transporte"],"Plataformas de balança":["Scale platforms","Plataformas de balanza"],"Bolha verde gigante":["Giant green bubble","Burbuja verde gigante"],"Chuck corredor":["Chargin' Chuck","Chuck corredor"],"Chuck que se divide":["Splittin' Chuck","Chuck que se divide"],"Chuck saltador":["Bouncin' Chuck","Chuck saltarín"],"Chuck do apito":["Whistlin' Chuck","Chuck del silbato"],"Chuck que bate palma":["Clappin' Chuck","Chuck que aplaude"],"Chuck (sem uso)":["Chuck (unused)","Chuck (sin uso)"],"Chuck chutador":["Puntin' Chuck","Chuck pateador"],"Chuck arremessador":["Pitchin' Chuck","Chuck lanzador"],"Volcano Lotus":["Volcano Lotus","Volcano Lotus"],"Sumo Bro":["Sumo Bro","Sumo Bro"],"Hammer Bro":["Hammer Bro","Hammer Bro"],"Plataforma do Hammer Bro":["Hammer Bro's platform","Plataforma de Hammer Bro"],"Bolha com inimigo":["Bubble with enemy","Burbuja con enemigo"],"Bola com corrente":["Ball 'n' Chain","Bola con cadena"],"Banzai Bill":["Banzai Bill","Banzai Bill"],"Batalha do Bowser":["Bowser battle","Batalla de Bowser"],"Bola de boliche do Bowser":["Bowser's bowling ball","Bola de bolos de Bowser"],"Mecha-Koopa":["Mecha-Koopa","Mecha-Koopa"],"Plataforma cinza na corrente":["Gray platform on a chain","Plataforma gris en la cadena"],"Bola de espinhos flutuante":["Floating spike ball","Bola de pinchos flotante"],"Sparky / Fuzzy de parede":["Sparky / wall Fuzzy","Sparky / Fuzzy de pared"],"Hothead":["Hothead","Hothead"],"Bola do Iggy":["Iggy's ball","Bola de Iggy"],"Blargg":["Blargg","Blargg"],"Reznor":["Reznor","Reznor"],"Fishbone":["Fishbone","Fishbone"],"Rex":["Rex","Rex"],"Estaca de madeira para baixo":["Wooden spike pointing down","Estaca de madera hacia abajo"],"Estaca de madeira para cima":["Wooden spike pointing up","Estaca de madera hacia arriba"],"Fishin' Boo":["Fishin' Boo","Fishin' Boo"],"Bloco Boo":["Boo Block","Bloque Boo"],"Fila de Boos":["Boo stream","Fila de Boos"],"Bloco criador/devorador":["Creating/eating block","Bloque creador/devorador"],"Estalactite":["Icicle","Estalactita"],"Fogo da estátua":["Statue fireball","Fuego de la estatua"],"Triturador do chão":["Ground grinder","Triturador del suelo"],"Bola de fogo que afunda":["Sinking fireball","Bola de fuego que se hunde"],"Bola de fogo que ricocheteia":["Bouncing fireball","Bola de fuego que rebota"],"Elevador cenoura (dir.)":["Carrot lift (right)","Elevador zanahoria (der.)"],"Elevador cenoura (esq.)":["Carrot lift (left)","Elevador zanahoria (izq.)"],"Caixa de mensagem":["Message box","Caja de mensaje"],"Elevador com tempo":["Timed lift","Elevador con tiempo"],"Bloco móvel do castelo":["Moving castle block","Bloque móvil del castillo"],"Estátua do Bowser":["Bowser statue","Estatua de Bowser"],"Koopa deslizando":["Sliding Koopa","Koopa deslizándose"],"Swooper":["Swooper","Swooper"],"Mega Mole":["Mega Mole","Mega Mole"],"Plataforma cinza na lava":["Gray platform on lava","Plataforma gris en la lava"],"Blocos cinza voadores":["Flying gray blocks","Bloques grises voladores"],"Blurp":["Blurp","Blurp"],"Porcu-Puffer":["Porcu-Puffer","Porcu-Puffer"],"Plataforma cinza que cai":["Falling gray platform","Plataforma gris que cae"],"Chefe Big Boo":["Big Boo boss","Jefe Big Boo"],"Holofote (sala escura)":["Spotlight (dark room)","Foco (sala oscura)"],"Cogumelo invisível":["Invisible mushroom","Champiñón invisible"],"Bloco ? vermelho do holofote":["Spotlight's red ? block","Bloque ? rojo del foco"],"Contador de moedas / pássaros":["Coin counter / birds","Contador de monedas / pájaros"],"Moeda da Peach (dragão)":["Peach coin (dragon)","Moneda de Peach (dragón)"],"Moeda da Peach atrás da grade":["Peach coin behind net","Moneda de Peach detrás de la reja"],"Canhão de Bullet Bill":["Bullet Bill shooter","Cañón de Bullet Bill"],"Lançador de Torpedo Ted":["Torpedo Ted launcher","Lanzador de Torpedo Ted"],"Gerador de Eerie":["Eerie generator","Generador de Eerie"],"Gerador de Para-Goomba":["Para-Goomba generator","Generador de Para-Goomba"],"Gerador de Para-Bomb":["Para-Bomb generator","Generador de Para-Bomb"],"Gerador de Para-Goomba/Bomb":["Para-Goomba/Bomb generator","Generador de Para-Goomba/Bomb"],"Gerador de golfinho (esq.)":["Dolphin generator (left)","Generador de delfín (izq.)"],"Gerador de golfinho (dir.)":["Dolphin generator (right)","Generador de delfín (der.)"],"Gerador de peixe":["Fish generator","Generador de peces"],"Desliga gerador 2":["Turn off generator 2","Apaga generador 2"],"Gerador de Super Koopa":["Super Koopa generator","Generador de Super Koopa"],"Gerador de bolhas":["Bubble generator","Generador de burbujas"],"Gerador de Bullet Bill":["Bullet Bill generator","Generador de Bullet Bill"],"Gerador de Bullet Bill múltiplo":["Multiple Bullet Bill generator","Generador de Bullet Bill múltiple"],"Gerador de Bullet Bill diagonal":["Diagonal Bullet Bill generator","Generador de Bullet Bill diagonal"],"Gerador de fogo da estátua":["Statue fireball generator","Generador de fuego de la estatua"],"Desliga geradores":["Turn off generators","Apaga generadores"],"Casco verde":["Green shell","Caparazón verde"],"Casco vermelho":["Red shell","Caparazón rojo"],"Casco azul":["Blue shell","Caparazón azul"],"Casco amarelo":["Yellow shell","Caparazón amarillo"],"Grupo de 5 Eeries":["Group of 5 Eeries","Grupo de 5 Eeries"],"Parakoopa verde (grupo)":["Green Parakoopa (group)","Parakoopa verde (grupo)"],"3 plataformas na corrente":["3 platforms on a chain","3 plataformas en la cadena"],"Teto de Boos":["Boo ceiling","Techo de Boos"],"Anel de Boos anti-horário":["Boo ring, counterclockwise","Anillo de Boos antihorario"],"Anel de Boos horário":["Boo ring, clockwise","Anillo de Boos horario"],"Teto de Swoopers":["Swooper ceiling","Techo de Swoopers"],"Boos que somem":["Disappearing Boos","Boos que desaparecen"],"Velas do fundo":["Background candles","Velas del fondo"],"Rolagem automática especial":["Special auto-scroll","Desplazamiento automático especial"],"Rolagem automática":["Auto-scroll","Desplazamiento automático"],"Camada 2 esmaga":["Layer 2 smash","La capa 2 aplasta"],"Camada 2 rola":["Layer 2 scroll","La capa 2 se desplaza"],"Comando de rolagem EE":["Scroll command EE","Comando de desplazamiento EE"],"Comando de rolagem EF":["Scroll command EF","Comando de desplazamiento EF"],"Camada 2 cai":["Layer 2 falls","La capa 2 cae"],"Camada 2 anda de lado":["Layer 2 moves sideways","La capa 2 se mueve de lado"],"Comando de rolagem F3":["Scroll command F3","Comando de desplazamiento F3"],"Comando de rolagem F4":["Scroll command F4","Comando de desplazamiento F4"],"Camada 2 com ON/OFF":["Layer 2 with ON/OFF","Capa 2 con ON/OFF"],"Rolagem automática da fase":["Level auto-scroll","Desplazamiento automático del nivel"],"Fundo rolando rápido":["Fast background scroll","Fondo con desplazamiento rápido"],"Camada 2 sobe/desce ao tocar":["Layer 2 rises/sinks when touched","La capa 2 sube/baja al tocarla"],"Água azul":["Blue water","Agua azul"],"Blocos invisíveis de moeda":["Invisible coin blocks","Bloques invisibles de moneda"],"Blocos-nota invisíveis":["Invisible note blocks","Bloques nota invisibles"],"Moedas do P-Switch":["P-Switch coins","Monedas del P-Switch"],"Moedas":["Coins","Monedas"],"Terra atravessável":["Walk-through dirt","Tierra atravesable"],"Água (outra cor)":["Water (other color)","Agua (otro color)"],"Blocos-nota":["Note blocks","Bloques nota"],"Blocos giratórios":["Turn blocks","Bloques giratorios"],"Blocos ? com moeda":["? blocks with coin","Bloques ? con moneda"],"Blocos de arremesso":["Throw blocks","Bloques lanzables"],"Plantas Piranha pretas":["Black Piranha Plants","Plantas Piraña negras"],"Blocos de cimento":["Cement blocks","Bloques de cemento"],"Blocos marrons":["Brown blocks","Bloques marrones"],"Canos verticais":["Vertical pipes","Tubos verticales"],"Canos horizontais":["Horizontal pipes","Tubos horizontales"],"Rampas":["Slopes","Rampas"],"Bordas de chão":["Ground edges","Bordes del suelo"],"Chão":["Ground","Suelo"],"Ponto médio / chegada":["Midway point / goal","Punto medio / meta"],"Moedas roxas":["Purple coins","Monedas moradas"],"Corda / nuvens":["Rope / clouds","Cuerda / nubes"],"Superfície da água":["Water surface","Superficie del agua"],"Superfície da água parada":["Still water surface","Superficie del agua quieta"],"Superfície da lava":["Lava surface","Superficie de la lava"],"Borda superior da grade":["Net top edge","Borde superior de la reja"],"Ponte de rosquinhas":["Donut bridge","Puente de rosquillas"],"Borda inferior da grade":["Net bottom edge","Borde inferior de la reja"],"Lateral da grade":["Net side","Lateral de la reja"],"Cano / tronco vertical fino":["Thin vertical pipe / log","Tubo / tronco vertical fino"],"Cano / tronco horizontal fino":["Thin horizontal pipe / log","Tubo / tronco horizontal fino"],"Chão muito longo":["Very long ground","Suelo muy largo"],"Terra":["Grassland","Tierra"],"Caverna":["Cave","Cueva"],"Céu":["Sky","Cielo"],"Castelo":["Castle","Castillo"],"Casa fantasma":["Ghost house","Casa encantada"],"Água":["Water","Agua"],"Chefe":["Boss","Jefe"],"Bônus":["Bonus","Bonificación"],"Palácio dos interruptores":["Switch palace","Palacio de los interruptores"],"Bowser":["Bowser","Bowser"],"Mapa: Yoshi's Island (extra)":["Map: Yoshi's Island (extra)","Mapa: Yoshi's Island (extra)"],"Mapa: Star World (extra)":["Map: Star World (extra)","Mapa: Star World (extra)"],"Mapa: Special (extra)":["Map: Special (extra)","Mapa: Special (extra)"],"Mapa: Floresta (extra)":["Map: Forest (extra)","Mapa: Bosque (extra)"],"Mapa: Vanilla Dome (extra)":["Map: Vanilla Dome (extra)","Mapa: Vanilla Dome (extra)"],"Mapa: Vale do Bowser (extra)":["Map: Valley of Bowser (extra)","Mapa: Valle de Bowser (extra)"],"Sem tempo":["No time limit","Sin tiempo"],"Campo 1":["Grassland 1","Campo 1"],"Castelo 1":["Castle 1","Castillo 1"],"Cordas e cogumelos 1":["Ropes and mushrooms 1","Cuerdas y champiñones 1"],"Caverna 1":["Cave 1","Cueva 1"],"Casa fantasma 1":["Ghost house 1","Casa encantada 1"],"Cordas e cogumelos 2":["Ropes and mushrooms 2","Cuerdas y champiñones 2"],"Campo 2":["Grassland 2","Campo 2"],"Cordas e cogumelos 3":["Ropes and mushrooms 3","Cuerdas y champiñones 3"],"Caverna 2":["Cave 2","Cueva 2"],"Caverna 3":["Cave 3","Cueva 3"],"Caverna 4":["Cave 4","Cueva 4"],"Nuvens / floresta":["Clouds / forest","Nubes / bosque"],"Casa fantasma 2":["Ghost house 2","Casa encantada 2"],"Caverna 5":["Cave 5","Cueva 5"],"Floresta":["Forest","Bosque"],"Cogumelos":["Mushrooms","Champiñones"],"Casa do Yoshi":["Yoshi's House","Casa de Yoshi"],"Dino-Rhino":["Dino-Rhino","Dino-Rhino"],"Palácio":["Palace","Palacio"],"Wendy / Lemmy":["Wendy / Lemmy","Wendy / Lemmy"],"Especial":["Special","Especial"],"Verde":["Green","Verde"],"Azul":["Blue","Azul"],"Bege":["Beige","Beige"],"Marrom":["Brown","Marrón"],"Roxo":["Purple","Morado"],"Cinza escuro":["Dark gray","Gris oscuro"],"Marrom escuro":["Dark brown","Marrón oscuro"],"Verde padrão":["Default green","Verde estándar"],"Verde claro":["Light green","Verde claro"],"Preto":["Black","Negro"],"Verde escuro":["Dark green","Verde oscuro"],"Azul escuro":["Dark blue","Azul oscuro"],"Azul claro":["Light blue","Azul claro"],"Branco":["White","Blanco"],"Montanhas de Yoshi's Island":["Yoshi's Island mountains","Montañas de Yoshi's Island"],"Nuvens baixas":["Low clouds","Nubes bajas"],"Nuvens altas":["High clouds","Nubes altas"],"Montanhas baixas":["Low mountains","Montañas bajas"],"Chocolate":["Chocolate","Chocolate"],"Montanhas altas":["High mountains","Montañas altas"],"Noite estrelada":["Starry night","Noche estrellada"],"Montanhas beta":["Beta mountains","Montañas beta"],"Vazio":["Empty","Vacío"],"Castelo 2":["Castle 2","Castillo 2"],"Navio afundado":["Sunken ship","Barco hundido"],"Castelo 3":["Castle 3","Castillo 3"],"Nenhuma":["None","Ninguna"],"Maré que sobe e desce":["Rising and falling tide","Marea que sube y baja"],"Água parada":["Still water","Agua quieta"],"Própria do tileset (névoa, grade...)":["From the tileset (fog, net...)","Propia del tileset (niebla, reja...)"],"Parado / andando para a direita":["Standing / walking right","Parado / caminando a la derecha"],"Andando para a esquerda":["Walking left","Caminando a la izquierda"],"Caindo":["Falling","Cayendo"],"Saindo de cano para baixo":["Coming out of a pipe, down","Saliendo de un tubo hacia abajo"],"Saindo de cano para cima":["Coming out of a pipe, up","Saliendo de un tubo hacia arriba"],"Saindo de porta":["Coming out of a door","Saliendo de una puerta"],"Chegando voando":["Arriving in flight","Llegando volando"],"Transporte":["Warp","Transporte"],"Canto interno do chão":["Inner ground corner","Esquina interna del suelo"],"Lua de 3 vidas":["3-Up moon","Luna de 3 vidas"],"Vida invisível 1":["Invisible 1-Up 1","Vida invisible 1"],"Vida invisível 2":["Invisible 1-Up 2","Vida invisible 2"],"Vida invisível 3":["Invisible 1-Up 3","Vida invisible 3"],"Vida invisível 4":["Invisible 1-Up 4","Vida invisible 4"],"Bloco giratório com pena":["Turn block with feather","Bloque giratorio con pluma"],"Bloco giratório com estrela":["Turn block with star","Bloque giratorio con estrella"],"Bloco giratório: estrela / vinha / vida":["Turn block: star / vine / 1-Up","Bloque giratorio: estrella / enredadera / vida"],"Bloco giratório com várias moedas":["Turn block with several coins","Bloque giratorio con varias monedas"],"Bloco ? com flor de fogo":["? block with Fire Flower","Bloque ? con flor de fuego"],"Bloco ? com pena":["? block with feather","Bloque ? con pluma"],"Fita do ponto médio":["Midway tape","Cinta del punto medio"],"Porta":["Door","Puerta"],"Portão da grade":["Net gate","Portón de la reja"],"Trilho: curva grande":["Line guide: large curve","Riel: curva grande"],"Trilho: curva pequena":["Line guide: small curve","Riel: curva pequeña"],"Trilho: ponta horizontal":["Line guide: horizontal end","Riel: punta horizontal"],"Canto do bônus":["Bonus corner","Esquina de la bonificación"],"Placa de seta":["Arrow sign","Cartel de flecha"],"Bloco ! verde":["Green ! block","Bloque ! verde"],"Bloco ! amarelo":["Yellow ! block","Bloque ! amarillo"],"Porta do chefe":["Boss door","Puerta del jefe"],"Cano para cima, sem entrada":["Pipe facing up, no entry","Tubo hacia arriba, sin entrada"],"Cano para cima, com entrada":["Pipe facing up, can enter","Tubo hacia arriba, con entrada"],"Cano para baixo, sem entrada":["Pipe facing down, no entry","Tubo hacia abajo, sin entrada"],"Cano à esquerda, com entrada":["Pipe facing left, can enter","Tubo a la izquierda, con entrada"],"Cano à direita, sem entrada":["Pipe facing right, no entry","Tubo a la derecha, sin entrada"],"Parede esquerda com topo":["Left wall with top","Pared izquierda con borde superior"],"Parede esquerda":["Left wall","Pared izquierda"],"Parede direita com topo":["Right wall with top","Pared derecha con borde superior"],"Parede direita":["Right wall","Pared derecha"],"Borda esquerda atravessável":["Walk-through left edge","Borde izquierdo atravesable"],"Borda direita atravessável":["Walk-through right edge","Borde derecho atravesable"],"Chegada":["Goal","Meta"],"Nuvens":["Clouds","Nubes"],"Grade: lado esquerdo":["Net: left side","Reja: lado izquierdo"],"Grade: lado direito":["Net: right side","Reja: lado derecho"],"Comando de câmera (com parâmetro)":["Camera command (with parameter)","Comando de cámara (con parámetro)"],"Comando de câmera":["Camera command","Comando de cámara"],"Bloco especial":["Special block","Bloque especial"],"{0} (tipo {1})":["{0} (type {1})","{0} (tipo {1})"],"Próprio do tileset":["Tileset specific","Propio del tileset"],"Bloco comum":["Common block","Bloque común"],"Luta de chefe":["Boss fight","Pelea de jefe"],"Vertical":["Vertical","Vertical"],"Horizontal":["Horizontal","Horizontal"],", camada 2 com colisão":[", solid layer 2",", capa 2 con colisión"],", camada 2 sem colisão":[", layer 2 without collision",", capa 2 sin colisión"],", fundo escuro":[", dark background",", fondo oscuro"],", fundo na frente":[", background in front",", fondo delante"],", translúcida":[", translucent",", translúcida"],"Erro inesperado: {0}\n\nA ROM no disco não foi alterada por este erro.":["Unexpected error: {0}\n\nThe ROM on disk was not changed by this error.","Error inesperado: {0}\n\nEste error no cambió la ROM del disco."],"Este arquivo não é uma fase salva por este editor.":["This file is not a level saved by this editor.","Este archivo no es un nivel guardado por este editor."],"O arquivo da fase está incompleto ou estragado.":["The level file is incomplete or damaged.","El archivo del nivel está incompleto o dañado."],"As mudanças passam do limite de 16 MB do formato IPS.":["The changes go past the 16 MB limit of the IPS format.","Los cambios pasan del límite de 16 MB del formato IPS."],"Este arquivo não é um patch IPS válido.":["This file is not a valid IPS patch.","Este archivo no es un parche IPS válido."],"{0} blocos, {1} sprites, {2} saídas, {3} bytes.":["{0} blocks, {1} sprites, {2} exits, {3} bytes.","{0} bloques, {1} sprites, {2} salidas, {3} bytes."],"Tela {0}: tem cano ou porta de entrar, mas nenhuma saída.":["Screen {0}: has a pipe or door to enter, but no exit.","Pantalla {0}: tiene un tubo o puerta para entrar, pero ninguna salida."],"Tela {0}: há mais de uma saída; só a última vale.":["Screen {0}: there is more than one exit; only the last one counts.","Pantalla {0}: hay más de una salida; solo vale la última."],"Tela {0}: a saída fica depois do fim da fase.":["Screen {0}: the exit is past the end of the level.","Pantalla {0}: la salida está después del fin del nivel."],"Tela {0}: a saída leva à entrada secundária {1}, que não existe.":["Screen {0}: the exit leads to secondary entrance {1}, which does not exist.","Pantalla {0}: la salida lleva a la entrada secundaria {1}, que no existe."],"{0} bloco(s) depois do fim da fase.":["{0} block(s) past the end of the level.","{0} bloque(s) después del fin del nivel."],"{0} sprite(s) depois do fim da fase.":["{0} sprite(s) past the end of the level.","{0} sprite(s) después del fin del nivel."],"Há {0} sprites. O jogo só cria os primeiros 128.":["There are {0} sprites. The game only creates the first 128.","Hay {0} sprites. El juego solo crea los primeros 128."],"Sprite {0} ({1}): pode sair com o desenho errado nesta fase.":["Sprite {0} ({1}): may look wrong in this level.","Sprite {0} ({1}): puede salir con el dibujo mal en este nivel."],"Nenhum problema encontrado.":["No problems found.","No se encontró ningún problema."],"Editor de fases SMA2":["SMA2 level editor","Editor de niveles SMA2"],"O desenho parou.":["The drawing stopped.","El dibujo se detuvo."],"O jogo não aceita essa mudança e ela foi desfeita: {0}":["The game does not accept this change, so it was undone: {0}","El juego no acepta este cambio y se deshizo: {0}"],"Esta fase já tem 128 sprites.":["This level already has 128 sprites.","Este nivel ya tiene 128 sprites."],"O início não pode ser apagado, só movido. O ponto médio some quando você apaga o bloco dele.":["The start cannot be deleted, only moved. The midway point goes away when you delete its block.","El inicio no se puede borrar, solo mover. El punto medio desaparece cuando borras su bloque."],"Escolha um bloco primeiro.":["Choose a block first.","Elige un bloque primero."],"Escolha um só bloco ou sprite primeiro.":["Choose a single block or sprite first.","Elige un solo bloque o sprite primero."],"Trocar o número":["Change number","Cambiar el número"],"Sprite: número, extra (0 a 3) e parâmetro, em hexadecimal":["Sprite: number, extra (0 to 3) and parameter, in hexadecimal","Sprite: número, extra (0 a 3) y parámetro, en hexadecimal"],"Toque na fase para colocar: {0}":["Tap the level to place: {0}","Toca el nivel para colocar: {0}"],"Parar":["Stop","Parar"],"Parar de colocar":["Stop placing","Dejar de colocar"],"Vários":["Multiple","Varios"],"Selecionar vários com toques":["Select several by tapping","Seleccionar varios con toques"],"Colar":["Paste","Pegar"],"Toque numa marca da fase ou da lista. Arraste para mudar o lugar.":["Tap a mark in the level or in the list. Drag to change its place.","Toca una marca del nivel o de la lista. Arrastra para cambiarla de lugar."],"Toque num item da fase para mover, ou escolha um da lista para colocar.":["Tap an item in the level to move it, or pick one from the list to place it.","Toca un elemento del nivel para moverlo, o elige uno de la lista para colocarlo."],"arraste para mudar. O jogo só aceita alguns pontos, então ele encaixa no mais próximo.":["drag to change it. The game only accepts some spots, so it snaps to the nearest one.","arrastra para cambiar. El juego solo acepta algunos puntos, así que encaja en el más cercano."],"Mais estreito":["Narrower","Más estrecho"],"Mais largo":["Wider","Más ancho"],"Mais baixo":["Shorter","Más bajo"],"Mais alto":["Taller","Más alto"],"Duplicar":["Duplicate","Duplicar"],"Copiar":["Copy","Copiar"],"Nada com esse nome.":["Nothing with that name.","Nada con ese nombre."],"Não existe neste tileset":["Does not exist in this tileset","No existe en este tileset"],"Sem desenho próprio":["No drawing of its own","Sin dibujo propio"],"invisível":["invisible","invisible"],"Opção {0}":["Option {0}","Opción {0}"],"Para pôr blocos na camada 2, escolha em Fundo: Blocos (camada 2 editável). Depois troque a camada na aba Blocos. Esses blocos começam sem colisão; para mudar, use Tipo da fase.":["To put blocks on layer 2, choose in Background: Blocks (editable layer 2). Then switch the layer in the Blocks tab. These blocks start without collision; to change that, use Level type.","Para poner bloques en la capa 2, elige en Fondo: Bloques (capa 2 editable). Luego cambia la capa en la pestaña Bloques. Estos bloques empiezan sin colisión; para cambiarlo, usa Tipo de nivel."],"Valor {0}":["Value {0}","Valor {0}"],"A saída vale para todos os canos e portas da tela dela.":["The exit applies to all pipes and doors on its screen.","La salida vale para todos los tubos y puertas de su pantalla."],"Este arquivo .zip está quebrado.":["This .zip file is broken.","Este archivo .zip está roto."],"Não há um arquivo .gba dentro deste .zip.":["There is no .gba file inside this .zip.","No hay un archivo .gba dentro de este .zip."],"Este navegador não guarda cópia automática. Use Salvar ROM antes de sair.":["This browser does not keep an automatic copy. Use Save ROM before you leave.","Este navegador no guarda una copia automática. Usa Guardar ROM antes de salir."],"Fases":["Levels","Niveles"],"Salas das fases":["Level rooms","Salas de los niveles"],"Outras":["Others","Otros"],"Abrindo…":["Opening…","Abriendo…"],"Não deu para abrir: {0}":["Could not open it: {0}","No se pudo abrir: {0}"],"Salvo nos downloads: {0}":["Saved to downloads: {0}","Guardado en las descargas: {0}"],"Salvo em {0}. Os emuladores abrem o .zip direto.":["Saved to {0}. Emulators open the .zip directly.","Guardado en {0}. Los emuladores abren el .zip directamente."],"Não salvei: você cancelou.":["Not saved: you canceled.","No se guardó: lo cancelaste."],"Já há um pedido de salvar aberto. Tente de novo em instantes.":["A save request is already open. Try again in a moment.","Ya hay un pedido de guardar abierto. Inténtalo de nuevo en un momento."],"Aqui não dá para salvar arquivos. Abra esta página no navegador e use Continuar ou abra a ROM de novo.":["Files cannot be saved here. Open this page in your browser and use Continue or open the ROM again.","Aquí no se pueden guardar archivos. Abre esta página en el navegador y usa Continuar o abre la ROM de nuevo."],"Escolha a ROM original, para comparar. O patch guarda só as suas mudanças, sem o jogo dentro.":["Choose the original ROM to compare with. The patch holds only your changes, without the game inside.","Elige la ROM original para comparar. El parche guarda solo tus cambios, sin el juego dentro."],"Patch aplicado. Salve a ROM para levar a mudança.":["Patch applied. Save the ROM to take the change with you.","Parche aplicado. Guarda la ROM para llevarte el cambio."],"Até 8 linhas de 24 letras. Itens com b são a segunda versão da mesma mensagem.":["Up to 8 lines of 24 characters. Items with b are the second version of the same message.","Hasta 8 líneas de 24 letras. Los elementos con b son la segunda versión del mismo mensaje."],"Mensagem guardada. Salve a ROM para levar a mudança.":["Message stored. Save the ROM to take the change with you.","Mensaje guardado. Guarda la ROM para llevarte el cambio."],"Editar":["Edit","Editar"],"Selecionar tudo":["Select all","Seleccionar todo"],"Recortar":["Cut","Cortar"],"Trazer para a frente":["Bring to front","Traer al frente"],"Avançar":["Bring forward","Avanzar"],"Recuar":["Send backward","Retroceder"],"Enviar para trás":["Send to back","Enviar al fondo"],"Apagar todos os sprites":["Delete all sprites","Borrar todos los sprites"],"Apagar todos os blocos":["Delete all blocks","Borrar todos los bloques"],"Exibir":["View","Ver"],"Grade":["Grid","Cuadrícula"],"Números dos sprites":["Sprite numbers","Números de los sprites"],"Camada 1":["Layer 1","Capa 1"],"Camada 2 / fundo":["Layer 2 / background","Capa 2 / fondo"],"Tela do jogo":["Game screen","Pantalla del juego"],"Conferir fase":["Check level","Revisar nivel"],"Exportar fase":["Export level","Exportar nivel"],"Importar fase":["Import level","Importar nivel"],"Salvar a imagem da fase":["Save level image","Guardar la imagen del nivel"],"ROM":["ROM","ROM"],"Criar patch IPS":["Create IPS patch","Crear parche IPS"],"Aplicar patch IPS":["Apply IPS patch","Aplicar parche IPS"],"Idioma":["Language","Idioma"],"Automático (o do navegador)":["Automatic (browser language)","Automático (el del navegador)"],"Este navegador não deixa guardar o idioma.":["This browser does not allow storing the language.","Este navegador no permite guardar el idioma."],"O emulador não carregou. O teste precisa de internet.":["The emulator did not load. Testing needs internet.","El emulador no cargó. La prueba necesita internet."],"Setas andam, Z pula, X corre, Enter pausa.":["Arrows move, Z jumps, X runs, Enter pauses.","Las flechas mueven, Z salta, X corre, Enter pausa."],"Abra a sua ROM do Super Mario Advance 2, versão USA. O arquivo fica só neste aparelho, e o original não muda.":["Open your Super Mario Advance 2 ROM, USA version. The file stays only on this device, and the original does not change.","Abre tu ROM de Super Mario Advance 2, versión USA. El archivo se queda solo en este dispositivo y el original no cambia."],"Abrir ROM":["Open ROM","Abrir ROM"],"Continuar de onde parei":["Continue where I left off","Continuar donde lo dejé"],"▶ Testar":["▶ Test","▶ Probar"],"Salvar ROM":["Save ROM","Guardar ROM"],"Preparando o jogo…":["Preparing the game…","Preparando el juego…"],"Entradas":["Entrances","Entradas"],"Só os que combinam":["Only matching ones","Solo los que combinan"],"Camada 2":["Layer 2","Capa 2"],"OK":["OK","OK"],"Desfazer (Ctrl+Z)":["Undo (Ctrl+Z)","Deshacer (Ctrl+Z)"],"Refazer (Ctrl+Y)":["Redo (Ctrl+Y)","Rehacer (Ctrl+Y)"],"Diminuir zoom":["Zoom out","Reducir zoom"],"Aumentar zoom":["Zoom in","Aumentar zoom"],"Mais funções":["More functions","Más funciones"],"Desenho da fase":["Level drawing","Dibujo del nivel"],"Procurar":["Search","Buscar"],"Camada":["Layer","Capa"],"Mensagem":["Message","Mensaje"],"Texto da mensagem":["Message text","Texto del mensaje"],"Teste da fase":["Level test","Prueba del nivel"]}};
+// idioma: o escolhido; se automático, o primeiro do navegador que tenha tradução; se nenhum, inglês dos EUA
+let chosenLang = ''; try { chosenLang = localStorage.getItem('idioma') || ''; } catch (e) { }
+if (!TEXTS.codes.includes(chosenLang)) chosenLang = '';
+const lang = chosenLang || (navigator.languages || [navigator.language]).map(l => TEXTS.codes.find(c => c.split('-')[0] === String(l).split('-')[0].toLowerCase())).find(c => c) || 'en-US', langColumn = TEXTS.codes.indexOf(lang) - 1;
+function t(s, ...a) { if (langColumn >= 0 && Object.hasOwn(TEXTS.rows, s)) s = TEXTS.rows[s][langColumn]; return a.length ? s.replace(/\{(\d)\}/g, (_, i) => a[i]) : s; }
+{        // textos fixos da página
+  document.documentElement.lang = lang; document.title = t(document.title); const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, n => /SCRIPT|STYLE/.test(n.parentNode.nodeName) ? 2 : 1);
+  for (let n; n = w.nextNode();) if (n.data.trim()) n.data = n.data.replace(n.data.trim(), () => t(n.data.trim()));
+  for (const e of document.querySelectorAll('[aria-label],[title],[placeholder]')) for (const k of ['aria-label', 'title', 'placeholder']) if (e.hasAttribute(k)) e.setAttribute(k, t(e.getAttribute(k)));
+}
+const NAMES = {"Sprites":["Koopa verde sem casco","Koopa vermelho sem casco","Koopa azul sem casco","Koopa amarelo sem casco","Koopa verde","Koopa vermelho","Koopa azul","Koopa amarelo","Parakoopa verde voando à esquerda","Parakoopa verde pulando","Parakoopa vermelho vertical","Parakoopa vermelho horizontal","Parakoopa amarelo","Bob-omb","Fechadura","Goomba","Goomba com asas","Buzzy Beetle","(sem uso)","Spiny","Spiny caindo","Peixe horizontal","Peixe vertical","Peixe voador","Peixe que pula","Mensagem da 1ª fase","Planta Piranha clássica","Bola de futebol","Bullet Bill","Chama saltitante","Lakitu","Magikoopa","Magia do Magikoopa","Moeda móvel","Koopa verde na grade (vertical)","Koopa vermelho na grade (vertical)","Koopa verde na grade (horizontal)","Koopa vermelho na grade (horizontal)","Thwomp","Thwimp","Big Boo","Koopaling","Planta Piranha invertida","Raio do Sumo Bro","Ovo de Yoshi","Yoshi bebê verde","Spike Top","Trampolim","Dry Bones que joga ossos","Bony Beetle","Dry Bones","Podoboo (bolha de lava)","Bola de fogo de chefe","Yoshi verde","(sem uso)","Boo","Eerie","Eerie em onda","Urchin fixo","Urchin de parede a parede","Urchin que contorna","Rip Van Fish","P-Switch","Para-Goomba","Para-Bomb","Golfinho de salto longo","Golfinho de vai e vem","Golfinho vertical","Torpedo Ted","Moedas direcionais","Chuck cavador","Peixe nadador e saltador","Pedra do Chuck","Cano que cresce","Orbe de fim de fase","Lakitu do cano","Bloco explosivo","Monty Mole do chão","Monty Mole da parede","Piranha saltadora","Piranha saltadora com fogo","Ninji","Buraco móvel (casa fantasma)","Bloco de arremesso","Porta da grade","Plataforma xadrez horizontal","Pedra voadora horizontal","Plataforma xadrez vertical","Pedra voadora vertical","Ponte de blocos horiz./vert.","Ponte de blocos horizontal","Plataforma marrom na água","Plataforma xadrez na água","Plataforma laranja na água","Plataforma laranja voadora","Plataforma na corrente","Interruptor de palácio","Caveiras flutuantes","Plataforma marrom em trilho","Plataforma xadrez em trilho","Corda em trilho","Serra em trilho","Serra invertida em trilho","Triturador em trilho","Fuzzy em trilho","(sem uso)","Nuvem do jogo de moedas","Trampolim de parede (esq.)","Trampolim de parede (dir.)","Bloco sólido invisível","Dino Rhino","Dino Torch","Pokey","Super Koopa capa vermelha","Super Koopa capa amarela","Super Koopa no chão","Cogumelo","Flor de fogo","Estrela","Pena","Vida extra","Broto de vinha","Fogos","Fita de chegada","Princesa Peach","Balão","Moeda vermelha voadora","Vida dourada voadora","Chave","Item que muda","Jogo bônus","Bloco ? voador (esquerda)","Bloco ? voador (vai e vem)","(sem uso)","Wiggler","Nuvem do Lakitu","Gaiola com asas","Esmagador da camada 3","Pássaro da casa do Yoshi","Fumaça da casa do Yoshi","Saída lateral","Saída da casa fantasma","Buraco de transporte","Plataformas de balança","Bolha verde gigante","Chuck corredor","Chuck que se divide","Chuck saltador","Chuck do apito","Chuck que bate palma","Chuck (sem uso)","Chuck chutador","Chuck arremessador","Volcano Lotus","Sumo Bro","Hammer Bro","Plataforma do Hammer Bro","Bolha com inimigo","Bola com corrente","Banzai Bill","Batalha do Bowser","Bola de boliche do Bowser","Mecha-Koopa","Plataforma cinza na corrente","Bola de espinhos flutuante","Sparky / Fuzzy de parede","Hothead","Bola do Iggy","Blargg","Reznor","Fishbone","Rex","Estaca de madeira para baixo","Estaca de madeira para cima","Fishin' Boo","Bloco Boo","Fila de Boos","Bloco criador/devorador","Estalactite","Fogo da estátua","Triturador do chão","Bola de fogo que afunda","Bola de fogo que ricocheteia","Elevador cenoura (dir.)","Elevador cenoura (esq.)","Caixa de mensagem","Elevador com tempo","Bloco móvel do castelo","Estátua do Bowser","Koopa deslizando","Swooper","Mega Mole","Plataforma cinza na lava","Blocos cinza voadores","Blurp","Porcu-Puffer","Plataforma cinza que cai","Chefe Big Boo","Holofote (sala escura)","Cogumelo invisível","Bloco ? vermelho do holofote","Contador de moedas / pássaros","Moeda da Peach (dragão)","Moeda da Peach atrás da grade","Canhão de Bullet Bill","Lançador de Torpedo Ted","Gerador de Eerie","Gerador de Para-Goomba","Gerador de Para-Bomb","Gerador de Para-Goomba/Bomb","Gerador de golfinho (esq.)","Gerador de golfinho (dir.)","Gerador de peixe","Desliga gerador 2","Gerador de Super Koopa","Gerador de bolhas","Gerador de Bullet Bill","Gerador de Bullet Bill múltiplo","Gerador de Bullet Bill diagonal","Gerador de fogo da estátua","Desliga geradores","Casco verde","Casco vermelho","Casco azul","Casco amarelo","Grupo de 5 Eeries","Parakoopa verde (grupo)","3 plataformas na corrente","Teto de Boos","Anel de Boos anti-horário","Anel de Boos horário","Teto de Swoopers","Boos que somem","Velas do fundo","Rolagem automática especial","Rolagem automática","Camada 2 esmaga","Camada 2 rola","Comando de rolagem EE","Comando de rolagem EF","Camada 2 cai","(sem uso)","Camada 2 anda de lado","Comando de rolagem F3","Comando de rolagem F4","Camada 2 com ON/OFF","Rolagem automática da fase","Fundo rolando rápido","Camada 2 sobe/desce ao tocar"],"Standard":["","Água azul","Blocos invisíveis de moeda","Blocos-nota invisíveis","Moedas do P-Switch","Moedas","Terra atravessável","Água (outra cor)","Blocos-nota","Blocos giratórios","Blocos ? com moeda","Blocos de arremesso","Plantas Piranha pretas","Blocos de cimento","Blocos marrons","Canos verticais","Canos horizontais","Canhão de Bullet Bill","Rampas","Bordas de chão","Chão","Ponto médio / chegada","Moedas roxas","Corda / nuvens","Superfície da água","Superfície da água parada","Superfície da lava","Borda superior da grade","Ponte de rosquinhas","Borda inferior da grade","Lateral da grade","Cano / tronco vertical fino","Cano / tronco horizontal fino","Chão muito longo"],"Extended":{"20":"Canto interno do chão","24":"Lua de 3 vidas","25":"Vida invisível 1","26":"Vida invisível 2","27":"Vida invisível 3","28":"Vida invisível 4","41":"Bloco giratório com pena","42":"Bloco giratório com estrela","43":"Bloco giratório: estrela / vinha / vida","45":"Bloco giratório com várias moedas","48":"Bloco ? com flor de fogo","49":"Bloco ? com pena","60":"Canto interno do chão","62":"Canto interno do chão","63":"Canto interno do chão","65":"Moeda da Peach (dragão)","70":"Fita do ponto médio","71":"Porta","74":"Portão da grade","77":"Trilho: curva grande","78":"Trilho: curva grande","79":"Trilho: curva grande","80":"Trilho: curva grande","81":"Trilho: curva pequena","82":"Trilho: curva pequena","83":"Trilho: curva pequena","84":"Trilho: curva pequena","85":"Trilho: ponta horizontal","87":"Canto do bônus","88":"Canto do bônus","89":"Canto do bônus","90":"Canto do bônus","134":"Placa de seta","135":"Bloco ! verde","142":"Bloco ! amarelo","144":"Porta do chefe"},"Variants":{"240":"Cano para cima, sem entrada","241":"Cano para cima, com entrada","243":"Cano para baixo, sem entrada","257":"Cano à esquerda, com entrada","258":"Cano à direita, sem entrada","307":"Parede esquerda com topo","308":"Parede esquerda","309":"Parede direita com topo","310":"Parede direita","311":"Borda esquerda atravessável","312":"Borda direita atravessável","336":"Ponto médio","337":"Chegada","369":"Nuvens","480":"Grade: lado esquerdo","481":"Grade: lado direito"},"Musics":["Terra","Caverna","Céu","Castelo","Casa fantasma","Água","Chefe","Bônus","Palácio dos interruptores","Bowser","Mapa: Yoshi's Island (extra)","Mapa: Star World (extra)","Mapa: Special (extra)","Mapa: Floresta (extra)","Mapa: Vanilla Dome (extra)","Mapa: Vale do Bowser (extra)"],"Times":["Sem tempo","200","300","400"],"Tilesets":["Campo 1","Castelo 1","Cordas e cogumelos 1","Caverna 1","Palácio dos interruptores","Casa fantasma 1","Cordas e cogumelos 2","Campo 2","Cordas e cogumelos 3","Caverna 2","Caverna 3","Caverna 4","Nuvens / floresta","Casa fantasma 2","Caverna 5"],"SpriteSets":["Floresta","Castelo","Cogumelos","Caverna","Água","Pokey","Caverna 2","Casa fantasma","Banzai Bill","Casa do Yoshi","Dino-Rhino","Palácio","Mecha-Koopa","Wendy / Lemmy","Ninji","Especial"],"BackPalettes":["Verde","Azul","Bege","Marrom","Roxo","Cinza escuro","Marrom escuro","Verde padrão"],"BackColors":["Bege","Verde claro","Azul","Preto","Verde escuro","Azul escuro","Azul claro","Branco"],"Backgrounds":["Montanhas de Yoshi's Island","Água","Nuvens baixas","Nuvens altas","Montanhas baixas","Chocolate","Castelo 1","Montanhas altas","Palácio","Noite estrelada","Montanhas beta","Vazio","Castelo 2","Caverna","Floresta","Casa fantasma","Navio afundado","Castelo 3"],"Layer3":["Nenhuma","Maré que sobe e desce","Água parada","Própria do tileset (névoa, grade...)"],"Animations":["Parado / andando para a direita","Andando para a esquerda","Caindo","Saindo de cano para baixo","Saindo de cano para cima","Saindo de porta","Chegando voando","Transporte"]};
+const spriteName = id => t(NAMES.Sprites[id] || (hasParam(id) ? 'Comando de câmera (com parâmetro)' : 'Comando de câmera'));
+function objectName(num, size) {
+  if (!num) return t(NAMES.Extended[size] || 'Bloco especial');
+  const kind = kindBits(num);
+  if (kind) { const k = kind === 1 ? size & 15 : size >> 4; const v = NAMES.Variants[num << 4 | k]; return v ? t(v) : t('{0} (tipo {1})', t(NAMES.Standard[num]), k.toString(16).toUpperCase()); }
+  return t(NAMES.Standard[num] || (num >= 0x2E ? 'Próprio do tileset' : 'Bloco comum'));
+}
+const modeName = m => [9, 11, 16].includes(m) ? t('Luta de chefe') : t([3, 4, 7, 8, 10].includes(m) ? 'Vertical' : 'Horizontal') + (modeHasObjects2(m) ? t(m <= 8 && m % 2 === 0 || m === 31 ? ', camada 2 com colisão' : ', camada 2 sem colisão') : '') + ([12, 13, 17].includes(m) ? t(', fundo escuro') : m === 14 ? t(', fundo na frente') : m >= 30 ? t(', translúcida') : '');
+{
+const $ = id => document.getElementById(id), el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
+const hex = (v, n = 2) => v.toString(16).toUpperCase().padStart(n, '0');
+let rom, lv, img, name, sel = new Set(), place = null, tab = 'b', zoom = 2, undo = [], redo = [], dirty = false, drag = null, art = new Map(), sets, center = true, layer2 = false, multi = false, band = null, clip = null, pointer = null, touched = false;
+const view = { grid: false, sprites: true, marks: true, l1: true, l2: true, screen: false, codes: false };
+const tx = e => t(e.message, ...(e.args || []));
+
+// ---------- pedidos ao Worker: a fase primeiro, depois os sprites dela, depois os ícones à vista ----------
+let worker, busy = false, wantRender = false, seq = 0, waiting = {};
+const ask = (op, ...args) => new Promise((ok, no) => { waiting[++seq] = { ok, no }; worker.postMessage({ id: seq, op, args }); });
+function startWorker() {
+  if (worker) worker.terminate(); waiting = {}; busy = false;
+  worker = new Worker(URL.createObjectURL(new Blob([$('nucleo').textContent], { type: 'text/javascript' })));
+  worker.onmessage = e => { const w = waiting[e.data.id]; delete waiting[e.data.id]; if (w) e.data.error ? w.no(new Error(e.data.error)) : w.ok(e.data.out); };
+  worker.onerror = e => { for (const w of Object.values(waiting)) w.no(new Error(e.message || t('O desenho parou.'))); waiting = {}; };
+}
+const blockKey = (n, s) => 'b' + [lv.header[4] & 15, lv.header[3] & 7, lv.header[0] >> 5, n, s];
+const spriteKey = s => 's' + [sceneKey(lv), s.id, s.extra, s.x & 1, s.y & 1];
+const toCanvas = o => { const c = el('canvas', { width: o.width, height: o.height }); c.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(o.pixels.buffer), o.width, o.height), 0, 0); c.left = o.left; c.top = o.top; c.empty = !o.pixels.some(p => p); return c; };
+const plain = () => ({ header: lv.header, number: lv.number });
+async function pump() {
+  if (busy || !lv) return; busy = true;
+  try {
+    while (lv) {
+      if (wantRender) {
+        wantRender = false; const now = lv;
+        try {
+          const r = await ask('render', now, view.l2, view.l1); if (now.number !== lv.number) { wantRender = true; continue; }
+          r.canvas = toCanvas(r); img = r; now.good = true; showBase();
+        } catch (e) {
+          if (undo.length && undo[undo.length - 1].number === lv.number) { lv = undo.pop(); sel.clear(); wantRender = true; toast('O jogo não aceita essa mudança e ela foi desfeita: {0}', tx(e)); refresh(); }
+          else { img = null; showBase(); toast(tx(e)); }
+        }
+        $('wait').hidden = true; continue;
+      }
+      let key, job; const s = lv.sprites.find(s => !art.has(spriteKey(s)));
+      if (s) { key = spriteKey(s); job = ['sprite', plain(), s]; }
+      else { const b = visible.values().next().value; if (!b) break; visible.delete(b); key = b.key; job = b.job; if (!b.isConnected || art.has(key)) { paintIcon(b); continue; } }
+      let c = null; try { const o = await ask(...job); c = o && toCanvas(o); } catch (e) { }
+      if (art.size > 3000) art.clear();       // shortcut: esvazia tudo de uma vez; trocar por descarte do mais antigo se pesar
+      art.set(key, c); s ? drawTop() : 0; document.querySelectorAll('#list button').forEach(b => b.key === key && paintIcon(b));
+    }
+  } finally { busy = false; }
+}
+
+// ---------- tela da fase ----------
+const one = () => sel.size === 1 ? [...sel][0] : null, isBlock = o => o.num !== undefined, isSprite = o => o.id !== undefined;
+const layer = () => layer2 && lv.objects2 || lv.objects;                    // a camada em edição
+const upright = o => !!img && !!(layer2 && o && isBlock(o) ? img.vertical2 : img.vertical);
+function showBase() {
+  const w = img ? img.width : 512, h = img ? img.height : 432;
+  for (const id of ['base', 'top']) if ($(id).width !== w || $(id).height !== h) { $(id).width = w; $(id).height = h; }
+  const g = $('base').getContext('2d'); g.clearRect(0, 0, w, h); if (img) g.drawImage(img.canvas, 0, 0);
+  setZoom(zoom); if (center && img) { center = false; const p = rom.mainSpot(lv), v = $('view'); v.scrollLeft = (p.x - 60) * zoom; v.scrollTop = (p.y + 60) * zoom - v.clientHeight * .6; }
+  drawTop();
+}
+function setZoom(z) { zoom = z; $('stage').style.width = $('top').width * z + 'px'; $('stage').style.height = $('top').height * z + 'px'; }
+function zoomBy(d) {
+  const Z = [.5, 1, 1.5, 2, 3, 4], v = $('view'), old = zoom, n = Z[clamp(Z.indexOf(zoom) + d, 0, Z.length - 1)], x = (v.scrollLeft + v.clientWidth / 2) / old, y = (v.scrollTop + v.clientHeight / 2) / old;
+  setZoom(n); v.scrollLeft = x * n - v.clientWidth / 2; v.scrollTop = y * n - v.clientHeight / 2;
+}
+// índice do bloco entre os que não são saídas = índice em img.cells
+const cellsOf = o => img && (layer2 ? img.cells2 : img.cells)[layer().filter(q => !q.exit).indexOf(o)] || [];
+const hasMiddle = () => lv.midwayLevel !== 0 || lv.objects.some(b => b.num === 0x15 && !(b.size & 15) || b.num === 0 && b.size === 0x46);
+const marks = () => [...lv.objects.filter(b => b.exit), ...lv.entrances, ...(hasMiddle() ? ['middle'] : []), 'start'];
+const exitText = b => t(b.flags & 2 ? 'Saída: entrada {0}' : 'Saída: fase {0}', hex(lv.number & 0x100 | b.dest, 3));
+const markText = m => m === 'start' ? t('Início') : m === 'middle' ? t('Ponto médio') : m.exit ? exitText(m) : t('Entrada {0}', hex(m.slot, 3));
+function boxOf(it) {
+  if (it.exit) { const g = $('top').getContext('2d'), v = upright(); g.font = FONT; return { x: v ? 3 : it.screen * 256 + 3, y: v ? it.screen * 256 + 3 : 3, w: g.measureText(exitText(it)).width + 8, h: 15 }; }
+  if (!isBlock(it) && !isSprite(it)) { const p = it === 'start' ? rom.mainSpot(lv) : it === 'middle' ? rom.midwaySpot(lv) : rom.entranceSpot(lv, it); return { x: p.x, y: p.y, w: 16, h: 32 }; }
+  const c = cellOf(it, upright(it));
+  if (isSprite(it)) { const a = art.get(spriteKey(it)); return a ? { x: c.x * 16 + a.left, y: c.y * 16 + a.top, w: a.width, h: a.height } : { x: c.x * 16, y: c.y * 16, w: 16, h: 16 }; }
+  const cs = cellsOf(it); if (!cs.length) return { x: c.x * 16, y: c.y * 16, w: 16, h: 16 };
+  let x0 = 1e9, y0 = 1e9, x1 = 0, y1 = 0; for (const v of cs) { const x = v % img.columns, y = v / img.columns | 0; x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); }
+  return { x: x0 * 16, y: y0 * 16, w: (x1 - x0 + 1) * 16, h: (y1 - y0 + 1) * 16 };
+}
+const FONT = '600 10px sans-serif', moved = o => drag && drag.moved && sel.has(o) ? { x: drag.dx * 16, y: drag.dy * 16 } : { x: 0, y: 0 };
+function drawSprites(g) {
+  for (const s of lv.sprites) {
+    const a = art.get(spriteKey(s)), c = cellOf(s, upright()), d = moved(s), x = c.x * 16 + d.x, y = c.y * 16 + d.y;
+    if (a) g.drawImage(a, x + a.left, y + a.top); if (a && !view.codes) continue;
+    const top = a ? y + a.top : y, left = a ? x + a.left : x; g.fillStyle = '#d62a1e'; g.fillRect(left, top, 16, a ? 11 : 16); g.fillStyle = '#fff'; g.fillText(hex(s.id), left + 8, top + (a ? 6 : 9));
+  }
+}
+function drawTop() {
+  const g = $('top').getContext('2d'), W = $('top').width, H = $('top').height; g.clearRect(0, 0, W, H); if (!lv) return;
+  g.font = FONT; g.textBaseline = 'middle'; g.textAlign = 'center';
+  if (view.grid) for (let v = 0; v <= Math.max(W, H); v += 16) { const edge = v % 256 === 0; g.fillStyle = edge && !upright() ? '#ffdc50' : 'rgba(255,255,255,.3)'; g.fillRect(v, 0, 1, H); g.fillStyle = edge && upright() ? '#ffdc50' : 'rgba(255,255,255,.3)'; g.fillRect(0, v, W, 1); }
+  if (view.sprites || tab === 's') drawSprites(g);
+  for (const m of marks()) {
+    if (m !== 'start' && !view.marks && tab !== 'e') continue; const b = boxOf(m), d = moved(m), x = b.x + d.x, y = b.y + d.y, text = markText(m);
+    if (m.exit) { g.fillStyle = '#ffdc50'; g.fillRect(x, y, b.w, b.h); g.fillStyle = '#000'; g.fillText(text, x + b.w / 2, y + 8); continue; }
+    const c = m === 'start' ? '214,42,30' : m === 'middle' ? '30,140,75' : '140,80,210', w = g.measureText(text).width + 6; g.fillStyle = `rgba(${c},.6)`; g.fillRect(x, y, 16, 32);
+    g.fillStyle = `rgb(${c})`; g.fillRect(x + 8 - w / 2, y - 13, w, 13); g.fillStyle = '#fff'; g.fillText(text, x + 8, y - 6);
+  }
+  for (const o of sel) {
+    const b = boxOf(o), d = moved(o); b.x += d.x; b.y += d.y; if (isBlock(o) && (d.x || d.y)) { g.fillStyle = 'rgba(255,255,255,.45)'; g.fillRect(b.x, b.y, b.w, b.h); }
+    g.lineWidth = 3; g.strokeStyle = '#000'; g.strokeRect(b.x - .5, b.y - .5, b.w + 1, b.h + 1); g.lineWidth = 1.5; g.strokeStyle = '#ffe100'; g.strokeRect(b.x - .5, b.y - .5, b.w + 1, b.h + 1);
+  }
+  const frame = (x, y, w, h) => { g.lineWidth = 3; g.strokeStyle = '#000'; g.strokeRect(x, y, w, h); g.lineWidth = 1.5; g.strokeStyle = '#fff'; g.strokeRect(x, y, w, h); };
+  if (view.screen) { const p = pointer || rom.mainSpot(lv); frame(clamp(p.x - 120, 1, Math.max(1, W - 241)), clamp(p.y - 80, 1, Math.max(1, H - 161)), 240, 160); }       // o que cabe na tela do GBA
+  if (band) { const b = bandBox(); frame(b.x, b.y, b.w, b.h); }
+}
+const bandBox = () => ({ x: Math.min(band.x, band.x2), y: Math.min(band.y, band.y2), w: Math.abs(band.x - band.x2), h: Math.abs(band.y - band.y2) });
+function hit(p) {
+  const inside = (b, m = 0) => p.x >= b.x - m && p.x < b.x + b.w + m && p.y >= b.y - m && p.y < b.y + b.h + m;
+  if (tab === 'e') return marks().reverse().find(m => inside(boxOf(m), 3)) || null;
+  const chosen = [...sel].find(o => isSprite(o) && inside(boxOf(o), 4)); if (chosen) return chosen;      // o escolhido tem preferência
+  if (inside(boxOf('start'))) return 'start';
+  const s = view.sprites && [...lv.sprites].reverse().find(s => inside(boxOf(s))); if (s || !img) return s || null;
+  const cell = (p.y >> 4) * img.columns + (p.x >> 4), objs = layer().filter(o => !o.exit), cells = layer2 ? img.cells2 : img.cells, mine = [...sel].find(o => isBlock(o) && cellsOf(o).includes(cell)); if (mine) return mine;
+  for (let i = objs.length - 1; i >= 0; i--) if (cells[i] && cells[i].includes(cell)) return objs[i];
+  return objs.find((o, i) => !(cells[i] && cells[i].length) && inside(boxOf(o))) || null;
+}
+const pointAt = e => { const r = $('top').getBoundingClientRect(); return { x: (e.clientX - r.left) / zoom | 0, y: (e.clientY - r.top) / zoom | 0 }; };
+// blocos cabem em 27 linhas (fase deitada) ou 32 colunas (em pé), dentro das telas da fase
+const limit = (c, v = upright()) => { const n = img ? img.screens * 16 - 1 : 511; return v ? { x: clamp(c.x, 0, 31), y: clamp(c.y, 0, n) } : { x: clamp(c.x, 0, n), y: clamp(c.y, 0, 26) }; };
+
+function moveSel(dx, dy) {
+  if (!sel.size || !dx && !dy) return; const m = one(), step = (move, p) => edit(() => move({ x: p.x + dx * 16, y: p.y + dy * 16 }));
+  if (m === 'start') return step(p => rom.moveMain(lv, p), rom.mainSpot(lv));
+  if (m === 'middle') return step(p => rom.moveMidway(lv, p), rom.midwaySpot(lv));
+  if (m && m.slot !== undefined) return step(p => rom.moveEntrance(lv, m, p), rom.entranceSpot(lv, m));
+  if (m && m.exit) { const s = clamp(m.screen + Math.round((upright() ? dy : dx) / 16), 0, 31); if (s !== m.screen) edit(() => m.screen = s); return; }
+  const to = [...sel].map(o => { const v = upright(o), c = cellOf(o, v), want = { x: c.x + dx, y: c.y + dy }, n = limit(want, v); return { o, v, c, n, ok: n.x === want.x && n.y === want.y }; });
+  if (to.length > 1 && to.some(q => !q.ok) || to.every(q => q.n.x === q.c.x && q.n.y === q.c.y)) return;       // o grupo anda junto ou não anda
+  edit(() => to.forEach(q => placeAt(q.o, q.n, q.v)));
+}
+const pick = h => { sel = new Set(h ? [h] : []); };
+const stage = $('stage');
+stage.addEventListener('pointerdown', e => {
+  if (!lv || e.button) return; stage.dragged = false; if (place || multi || e.ctrlKey) return;
+  const p = pointAt(e), h = hit(p), touch = e.pointerType === 'touch'; if (touch && !sel.has(h)) return;       // no celular: toque escolhe, segundo toque arrasta
+  if (h) { if (!sel.has(h)) pick(h); drag = { x: p.x, y: p.y, dx: 0, dy: 0, moved: false }; } else { sel.clear(); if (tab !== 'e') band = { x: p.x, y: p.y, x2: p.x, y2: p.y }; }
+  stage.setPointerCapture(e.pointerId); drawTop(); tools(); panel();
+});
+stage.addEventListener('touchstart', e => { if (drag && e.touches.length === 1) e.preventDefault(); }, { passive: false });
+stage.addEventListener('pointermove', e => {
+  if (!lv) return; const p = pointAt(e); pointer = p;
+  if (band) { band.x2 = p.x; band.y2 = p.y; return drawTop(); }
+  if (!drag) { if (view.screen) drawTop(); return; } const dx = Math.round((p.x - drag.x) / 16), dy = Math.round((p.y - drag.y) / 16);
+  if (dx === drag.dx && dy === drag.dy) return; drag.dx = dx; drag.dy = dy; drag.moved = true; drawTop();
+});
+const both = () => [...(tab === 'b' ? [] : lv.sprites), ...(tab === 's' ? [] : layer().filter(o => !o.exit))];        // o que a aba deixa escolher em grupo
+const drop = ok => {
+  if (band) { const b = bandBox(); band = null; stage.dragged = b.w + b.h > 6; if (ok && stage.dragged) sel = new Set(both().filter(o => { const q = boxOf(o); return q.x < b.x + b.w && q.x + q.w > b.x && q.y < b.y + b.h && q.y + q.h > b.y; })); drawTop(); return tools(); }
+  if (!drag) return; const d = drag; drag = null; stage.dragged = d.moved; if (ok && d.moved) moveSel(d.dx, d.dy); drawTop();
+};
+stage.addEventListener('pointerup', () => drop(true)); stage.addEventListener('pointercancel', () => drop(false));
+stage.addEventListener('click', e => {
+  if (!lv || stage.dragged) return; const p = pointAt(e); pointer = p;
+  if (!place) { const h = hit(p); if ((multi || e.ctrlKey) && tab !== 'e') { if (h && h !== 'start') { sel.delete('start'); sel.delete(h) || sel.add(h); } } else pick(h); drawTop(); tools(); return panel(); }
+  if (img) insert(place.id !== undefined ? { id: place.id, extra: 0, param: 0 } : { num: place.num, size: place.size }, { x: p.x >> 4, y: p.y >> 4 });
+});
+function insert(it, cell) {
+  if (isSprite(it) && lv.sprites.length >= 128) return toast('Esta fase já tem 128 sprites.');
+  placeAt(it, limit(cell, upright(it)), upright(it)); edit(() => { (isSprite(it) ? lv.sprites : layer()).push(it); pick(it); });
+}
+
+// ---------- edição ----------
+function edit(fn) {
+  undo.push(structuredClone(lv)); if (undo.length > 200) undo.shift(); redo = []; fn(); dirty = touched = true; refresh();
+}
+function refresh() { if (!lv.objects2) layer2 = false; $('layer').value = +layer2; $('layer').hidden = tab !== 'b' || !lv.objects2; wantRender = true; drawTop(); tools(); fields(); panel(); watch(); keepLater(); pump(); }
+function commit() { if (dirty) { rom.write(lv); dirty = false; } }
+function travel(from, to) {
+  if (!from.length) return; const e = from.pop(); sel.clear();
+  if (e.number !== lv.number) { commit(); to.push(rom.read(e.number)); center = true; } else to.push(lv);
+  lv = e; dirty = true; $('level').value = lv.number; refresh();
+}
+function openLevel(n) {
+  try { commit(); lv = rom.read(n); } catch (e) { $('level').value = lv ? lv.number : 0x105; return toast(tx(e)); }
+  sel.clear(); layer2 = false; pointer = null; center = true; $('level').value = n; refresh(); fill();
+}
+function resize(dx, dy) { const c = [...sel].filter(isBlock), n = c.map(b => { const q = { ...b }; resizeBlock(q, dx, dy); return q.size; }); if (c.some((b, i) => b.size !== n[i])) edit(() => c.forEach((b, i) => b.size = n[i])); }
+function remove() {
+  if (!sel.size) return; if (sel.has('start') || sel.has('middle')) return toast('O início não pode ser apagado, só movido. O ponto médio some quando você apaga o bloco dele.');
+  edit(() => { for (const k of ['sprites', 'objects', 'objects2', 'entrances']) if (lv[k]) lv[k] = lv[k].filter(o => !sel.has(o)); sel.clear(); });
+}
+function removeAll() { if (tab === 's') edit(() => { lv.sprites = []; sel.clear(); }); else edit(() => { const l = layer(); l.splice(0, l.length, ...l.filter(b => b.exit)); sel.clear(); }); }
+function selectAll() { stop(); if (tab === 'e') return; sel = new Set(both()); drawTop(); tools(); }
+// na ordem da fase, para manter quem fica na frente
+const gather = () => [...layer(), ...lv.sprites].filter(o => sel.has(o) && !o.exit).map(o => ({ o: { ...o }, c: cellOf(o, upright(o)) }));
+function copy() { const g = gather(); if (!g.length) return; clip = g; toast('{0} item(ns) copiado(s)', g.length); tools(); }
+function put(list, dx, dy) {
+  const n = list.map(({ o, c }) => ({ o: { ...o }, c: { x: c.x + dx, y: c.y + dy } }));
+  if (n.some(q => { const l = limit(q.c, upright(q.o)); return l.x !== q.c.x || l.y !== q.c.y; })) return toast('O que foi copiado não cabe nesta fase.');
+  if (lv.sprites.length + n.filter(q => isSprite(q.o)).length > 128) return toast('Esta fase já tem 128 sprites.');
+  stop(); edit(() => { sel.clear(); for (const { o, c } of n) { placeAt(o, c, upright(o)); (isSprite(o) ? lv.sprites : layer()).push(o); sel.add(o); } });
+}
+function paste() {        // no canto de cima da parte visível
+  if (!clip || !img) return; const v = $('view'), xs = clip.map(q => q.c.x), ys = clip.map(q => q.c.y), x0 = Math.min(...xs), y0 = Math.min(...ys), top = $('stage').offsetTop, left = $('stage').offsetLeft;
+  const end = limit({ x: 1e6, y: 1e6 }), x = clamp(((v.scrollLeft - left) / zoom / 16 | 0) + 1, 0, Math.max(0, end.x - Math.max(...xs) + x0)), y = clamp(((v.scrollTop - top) / zoom / 16 | 0) + 1, 0, Math.max(0, end.y - Math.max(...ys) + y0)); put(clip, x - x0, y - y0);
+}
+function duplicate() { const g = gather(); if (g.length) put(g, 1, 0); }
+function order(where) { const b = new Set([...sel].filter(isBlock)); if (!b.size) return toast('Escolha um bloco primeiro.'); edit(() => reorder(layer(), b, where)); }
+const parseHex = (s, ...max) => { const p = s.trim().split(/[ ,]+/); return p.length <= max.length && p.every((q, i) => /^[0-9a-f]+$/i.test(q) && parseInt(q, 16) <= max[i]) ? p.map(q => parseInt(q, 16)) : null; };
+async function insertByNumber() {
+  const s = tab === 's', a = await askText(t('Colocar por número'), s ? t('Número do sprite, em hexadecimal (00 a FE)') : t('Número e tamanho do bloco, em hexadecimal (ex.: 14 2F)'), ''); if (a === null || !img) return;
+  const p = s ? parseHex(a, 0xFE) : parseHex(a, 0x3F, 0xFF); if (!p || !s && !p[0] && (p[1] ?? 0x11) < 2) return toast('Esse número não vale.');
+  const v = $('view'); stop(); insert(s ? { id: p[0], extra: 0, param: 0 } : { num: p[0], size: p[1] ?? 0x11 }, { x: (v.scrollLeft + v.clientWidth / 2) / zoom >> 4, y: (v.scrollTop + v.clientHeight / 2) / zoom >> 4 });
+}
+async function changeNumber() {
+  const o = one(); if (!o || !isBlock(o) && !isSprite(o)) return toast('Escolha um só bloco ou sprite primeiro.'); const s = isSprite(o);
+  const a = await askText(t('Trocar o número'), s ? t('Sprite: número, extra (0 a 3) e parâmetro, em hexadecimal') : t('Número e tamanho do bloco, em hexadecimal (ex.: 14 2F)'), s ? [hex(o.id), o.extra, ...(hasParam(o.id) ? [hex(o.param)] : [])].join(' ') : hex(o.num) + ' ' + hex(o.size)); if (a === null) return;
+  const p = s ? parseHex(a, 0xFE, 3, 0xFF) : parseHex(a, 0x3F, 0xFF); if (!p || !s && !p[0] && (p[1] ?? o.size) < 2) return toast('Esse número não vale.');
+  edit(() => { if (s) { o.id = p[0]; o.extra = p[1] ?? o.extra; o.param = p[2] ?? o.param; } else { o.num = p[0]; o.size = p[1] ?? o.size; } });
+}
+
+function tools() {
+  const bar = $('tools'), b = (text, title, fn, id = '') => { const x = el('button', { textContent: text, title, onclick: fn, id }); x.setAttribute('aria-label', title); return x; }, say = text => el('b', { textContent: text });
+  $('undo').disabled = !undo.length; $('redo').disabled = !redo.length; stage.classList.toggle('put', !!place);
+  if (place) return bar.replaceChildren(say(t('Toque na fase para colocar: {0}', label(place))), b(t('Parar'), t('Parar de colocar'), stop));
+  const many = b(t('Vários'), t('Selecionar vários com toques'), () => { multi = !multi; tools(); }, 'many'); many.setAttribute('aria-pressed', multi); const pasteOne = clip ? [b(t('Colar'), t('Colar'), paste)] : [];
+  if (tab === 'e' && !sel.size) return bar.replaceChildren(say(t('Toque numa marca da fase ou da lista. Arraste para mudar o lugar.')));
+  if (!sel.size) return bar.replaceChildren(say(t('Toque num item da fase para mover, ou escolha um da lista para colocar.')), ...pasteOne, many);
+  const o = one(), k = [];
+  if (o && !isBlock(o) && !isSprite(o)) return bar.replaceChildren(say(o.exit ? t('Tela {0}', o.screen) + ' · ' + exitText(o) : markText(o) + ': ' + t('arraste para mudar. O jogo só aceita alguns pontos, então ele encaixa no mais próximo.')), ...(o.exit || o.slot !== undefined ? [b(t('Apagar'), t('Apagar'), remove)] : []));
+  if (o && o.num) { const kind = kindBits(o.num); if (kind !== 1) k.push(b('↔−', t('Mais estreito'), () => resize(-1, 0)), b('↔+', t('Mais largo'), () => resize(1, 0))); if (kind !== 2 && o.num !== 0x21) k.push(b('↕−', t('Mais baixo'), () => resize(0, -1)), b('↕+', t('Mais alto'), () => resize(0, 1))); }
+  k.push(b(t('Duplicar'), t('Duplicar'), duplicate), b(t('Copiar'), t('Copiar'), copy), ...pasteOne, b(t('Apagar'), t('Apagar'), remove), many); bar.replaceChildren(say(o ? label(o) : t('{0} selecionados', sel.size)), ...k);
+}
+const label = it => it.id !== undefined ? spriteName(it.id) : objectName(it.num, it.size);
+function stop() { place = null; tools(); mark(); }
+
+// ---------- listas ----------
+const visible = new Set(), eye = new IntersectionObserver(es => { for (const e of es) e.isIntersecting ? visible.add(e.target) : visible.delete(e.target); pump(); }, { root: $('list') });
+const allBlocks = [], allSprites = [];
+for (let n = 1; n < 0x40; n++) {
+  if (n >= 0x22 && n < 0x2E) continue;                        // não existem no jogo
+  const k = kindBits(n), kinds = { 0x0F: 6, 0x10: 4, 0x12: 10, 0x13: 15 }[n] || (k ? 2 : 1);
+  for (let i = 0; i < kinds; i++) allBlocks.push({ num: n, size: k === 1 ? 0x10 | i : k === 2 ? i << 4 | 1 : n === 0x21 ? 0x0F : 0x11 });
+}
+for (let s = 0x10; s < 0x98; s++) allBlocks.push({ num: 0, size: s });
+for (let i = 0; i < 0xFF; i++) if (NAMES.Sprites[i] !== '(sem uso)') allSprites.push({ id: i, extra: 0, x: 0, y: 0 });
+const bare = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+// combina = o jogo original usa o sprite com este conjunto de gráficos, ou com tantos que eles são comuns a todos
+const fits = id => id >= 0xCC && id < 0xDD || id >= 0xEA || sets[id] && (sets[id].has(lv.header[2] & 15) || sets[id].size >= 7);
+function fill() {
+  if (!lv) return; const isF = tab === 'f', isE = tab === 'e'; $('fields').hidden = !isF; $('marks').hidden = !isE; $('list').hidden = document.querySelector('.find').hidden = isF || isE; $('fitbox').hidden = tab !== 's'; $('layer').hidden = tab !== 'b' || !lv.objects2;
+  document.querySelectorAll('#tabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.t === tab)); if (isF) return fields(); if (isE) return panel();
+  const q = bare($('find').value.trim()), items = (tab === 'b' ? allBlocks : allSprites).filter(it => bare(label(it) + ' ' + hex(it.id ?? (it.num || it.size))).includes(q) && (tab === 'b' || !$('fit').checked || fits(it.id)));
+  eye.disconnect(); visible.clear(); $('list').scrollTop = 0;
+  $('list').replaceChildren(...items.map(it => { const b = el('button', { onclick: () => { place = place === it ? null : it; sel.clear(); mark(); tools(); drawTop(); } }, el('i'), el('span', { textContent: label(it) + ' ' + hex(it.id ?? (it.num || it.size)) })); b.item = it; return b; }));
+  if (!items.length) $('list').append(el('p', { textContent: t('Nada com esse nome.') }));
+  watch(); mark();
+}
+let watched = '';
+function watch() {        // as cores ou os gráficos mudaram: ícones de novo
+  const now = sceneKey(lv) + tab; const changed = now !== watched; watched = now;
+  if (tab !== 'b' && tab !== 's') return;
+  if (changed && tab === 's' && $('fit').checked && $('list').childElementCount) { fill(); return; }
+  for (const b of $('list').querySelectorAll('button')) {
+    const it = b.item, key = it.id !== undefined ? spriteKey(it) : blockKey(it.num, it.size); if (b.key === key) continue;
+    b.key = key; b.job = it.id !== undefined ? ['sprite', plain(), it] : ['icon', plain(), it.num, it.size];
+    if (art.has(key)) paintIcon(b); else { eye.unobserve(b); eye.observe(b); }
+  }
+}
+function paintIcon(b) {
+  const a = art.get(b.key), box = b.firstChild; if (a === undefined) return; eye.unobserve(b); visible.delete(b); b.classList.toggle('none', !a && b.item.id === undefined);
+  if (!a) { box.textContent = b.item.id === undefined ? '–' : hex(b.item.id); b.title = b.item.id === undefined ? t('Não existe neste tileset') : t('Sem desenho próprio'); return; }
+  if (a.empty) { box.textContent = t('invisível'); return; }
+  const c = el('canvas', { width: a.width, height: a.height }); c.getContext('2d').drawImage(a, 0, 0); const k = Math.min(2, 84 / a.width, 46 / a.height); c.style.width = a.width * k + 'px'; c.style.height = a.height * k + 'px'; box.replaceChildren(c); b.title = '';
+}
+function mark() { for (const b of $('list').querySelectorAll('button')) b.setAttribute('aria-pressed', b.item === place); }
+
+// ---------- dados da fase ----------
+const num = (n, f = i => t('Opção {0}', i + 1)) => Array.from({ length: n }, (_, i) => f(i)), names = l => NAMES[l].map(s => t(s));
+const bits = (b, sh, mask) => [() => lv.header[b] >> sh & mask, v => lv.header[b] = lv.header[b] & ~(mask << sh) | v << sh];
+const FIELDS = [[t('Música'), names('Musics'), ...bits(2, 4, 15)], [t('Tempo'), names('Times'), ...bits(3, 6, 3)], [t('Número de telas'), num(32, i => i + 1 + ''), ...bits(0, 0, 31)],
+  [t('Tipo da fase'), num(32, i => i + ' - ' + modeName(i)), () => lv.header[1] & 31, v => { const had = !!lv.objects2; rom.setMode(lv, v); if (modeHasObjects2(v) !== had) rom.setBackground(lv, had ? 0 : 0xFF); }],      // o jogo precisa que os dois combinem
+  [t('Blocos (tileset)'), names('Tilesets'), ...bits(4, 0, 15)], [t('Gráficos dos sprites'), names('SpriteSets'), ...bits(2, 0, 15)],
+  [t('Fundo'), [...names('Backgrounds'), t('Blocos (camada 2 editável)')], () => lv.background === 0xFF ? NAMES.Backgrounds.length : lv.background, v => rom.setBackground(lv, v === NAMES.Backgrounds.length ? 0xFF : v)],
+  [t('Cor de trás'), [...names('BackColors'), ...num(8, i => t('Cor {0}', i + 8))], ...bits(5, 4, 15)], [t('Cores do fundo'), names('BackPalettes'), ...bits(0, 5, 7)], [t('Cores dos blocos'), num(8), ...bits(3, 0, 7)], [t('Cores dos sprites'), num(8), ...bits(3, 3, 7)],
+  [t('Camada 3'), names('Layer3'), () => lv.main[1] >> 6, v => lv.main[1] = lv.main[1] & 63 | v << 6], [t('Rolagem vertical'), num(8), ...bits(1, 5, 7)], [t('Rolagem do fundo'), num(16), () => lv.main[0] >> 4, v => lv.main[0] = lv.main[0] & 15 | v << 4],
+  [t('Memória de itens'), num(3), ...bits(4, 6, 3)], [t('Memória de sprites'), num(0x13), () => lv.spriteHeader & 63, v => lv.spriteHeader = lv.spriteHeader & 0xC0 | v], [t('Sprites boiam na água'), [t('Não'), t('Sim')], () => lv.spriteHeader >> 7, v => lv.spriteHeader = lv.spriteHeader & 0x7F | v << 7]];
+const boxes = FIELDS.map((f, i) => {
+  const s = el('select', { id: 'campo' + i }); f[1].forEach((text, v) => s.append(new Option(text, v)));
+  s.onchange = () => { const v = +s.value; if (v !== f[2]()) edit(() => f[3](v)); };
+  $('fields').append(el('label', { textContent: f[0] }, s)); return s;
+});
+$('fields').append(el('p', { textContent: t('Para pôr blocos na camada 2, escolha em Fundo: Blocos (camada 2 editável). Depois troque a camada na aba Blocos. Esses blocos começam sem colisão; para mudar, use Tipo da fase.') }));
+function fields() {
+  if (lv) FIELDS.forEach((f, i) => { const s = boxes[i], v = f[2](); [...s.options].filter(o => o.extra).forEach(o => o.remove()); if (!f[1][v]) { const o = new Option(t('Valor {0}', v), v); o.extra = true; s.append(o); } s.value = v; });
+}
+
+// ---------- entradas e saídas ----------
+let levelNames = [];
+// fase para onde a marca leva; -1 se não leva a nenhuma
+function destination(m) {
+  if (m === 'middle') return lv.midwayLevel ? lv.midwayLevel & 0x1FF : lv.number; if (!m.exit) return -1;
+  const n = lv.number & 0x100 | m.dest; return !(m.flags & 2) ? n : lv.entrances.some(e => e.slot === n) ? lv.number : rom.entranceLevel(n);
+}
+const screenInView = () => { const v = $('view'), at = upright() ? v.scrollTop + v.clientHeight / 2 : v.scrollLeft + v.clientWidth / 2; return clamp(at / zoom / 256 | 0, 0, img.screens - 1); };
+function addExit() {
+  if (!img) return; const exits = lv.objects.filter(b => b.exit), last = exits[exits.length - 1], used = exits.map(b => b.screen); let s = screenInView(); if (used.includes(s)) s = num(img.screens, i => i).find(i => !used.includes(i)) ?? -1;
+  if (s < 0) return toast('Todas as telas desta fase já têm uma saída.');
+  const b = { exit: true, screen: s, flags: last ? last.flags : 0, dest: last ? last.dest : lv.number & 255 }; edit(() => { lv.objects.push(b); pick(b); });
+}
+function addEntrance() {
+  if (!img) return; const slot = rom.freeEntrance(lv); if (slot < 0) return toast('Não há mais números livres de entrada secundária.');
+  const e = { slot, data: new Uint8Array(4) }, p = rom.mainSpot(lv), s = screenInView() * 256; if (upright()) p.y = s + (p.y & 255); else p.x = s + (p.x & 255);
+  edit(() => { rom.moveEntrance(lv, e, p); e.data[1] = lv.main[2]; lv.entrances.push(e); lv.entrances.sort((a, b) => a.slot - b.slot); pick(e); });
+}
+function setDest(m, text) {
+  const p = parseHex(text, 0x1FF), n = p && p[0]; if (n === null) { toast('Esse número não vale.'); return panel(); }
+  if (m === 'middle') return edit(() => lv.midwayLevel = n === lv.number ? 0 : n);
+  if ((n & 0x100) !== (lv.number & 0x100)) { toast('O jogo só liga fases da mesma metade: desta fase, use números de {0} a {1}.', hex(lv.number & 0x100, 3), hex(lv.number & 0x100 | 255, 3)); return panel(); }
+  if (m.dest !== (n & 255)) edit(() => m.dest = n & 255);
+}
+function panel() {
+  if (tab !== 'e' || !lv) return; const m = one(), focus = document.activeElement && document.activeElement.id, scroll = $('marks').scrollTop, btn = (text, onclick, props = {}) => el('button', { textContent: text, onclick, ...props });
+  const pickBox = (id, text, options, value, set) => { const s = el('select', { id }); options.forEach((o, v) => s.append(new Option(o, v))); s.value = value; s.onchange = () => set(+s.value); return el('label', { textContent: text }, s); };
+  const out = [el('div', { className: 'row' }, btn(t('+ Saída'), addExit), btn(t('+ Entrada secundária'), addEntrance))];
+  for (const q of marks().reverse()) {
+    const x = btn(q === 'start' ? t('Início da fase (vindo do mapa)') : q.exit ? t('Tela {0}', q.screen) + ' · ' + exitText(q) : q === 'middle' ? markText(q) : t('Entrada secundária {0}', hex(q.slot, 3)), () => { pick(q); drawTop(); tools(); panel(); }, { className: 'item' }); x.setAttribute('aria-pressed', q === m); out.push(x);
+    if (q !== m) continue;
+    if (q === 'start' || q.slot !== undefined) out.push(pickBox('animbox', t('Como Mario chega'), names('Animations'), Math.min(7, q === 'start' ? lv.main[1] >> 3 & 7 : q.data[3]), v => edit(() => { if (q === 'start') lv.main[1] = lv.main[1] & ~0x38 | v << 3; else q.data[3] = v; })));
+    if (q.exit) out.push(pickBox('screenbox', t('Tela onde fica a saída'), num(32, i => t('Tela {0}', i)), q.screen, v => edit(() => q.screen = v)),
+      pickBox('kindbox', t('Leva para'), [t('Uma fase (pelo início dela)'), t('Uma entrada secundária')], q.flags >> 1 & 1, v => edit(() => lv.objects.forEach(b => { if (b.exit) b.flags = b.flags & ~2 | v << 1; }))));       // o jogo usa o tipo da última saída para todas
+    const to = destination(q); if (to < 0) continue;
+    const i = el('input', { id: 'destbox', value: hex(q.exit ? lv.number & 0x100 | q.dest : to, 3), maxLength: 3, autocomplete: 'off' }); i.onchange = () => setDest(q, i.value);
+    out.push(el('label', { textContent: q.exit ? t('Número (hex)') : t('Recomeça na fase (hex)') }, i), el('p', { textContent: t('Fase {0}', hex(to, 3)) + '  ' + (levelNames[to] || '') }), btn(t('Abrir o destino'), () => openLevel(to)));
+  }
+  out.push(el('p', { textContent: t('A saída vale para todos os canos e portas da tela dela.') })); $('marks').replaceChildren(...out); $('marks').scrollTop = scroll; if (/box$/.test(focus || '') && $(focus)) $(focus).focus();
+}
+
+// ---------- abrir, guardar e salvar ----------
+const crc = b => { let c = -1; for (let i = 0; i < b.length; i++) { c ^= b[i]; for (let k = 0; k < 8; k++) c = c >>> 1 ^ (c & 1 ? 0xEDB88320 : 0); } return ~c >>> 0; };
+function zip(file, data) {
+  const n = new TextEncoder().encode(file), h = (sig, extra, size) => { const v = new DataView(new ArrayBuffer(size)); v.setUint32(0, sig, true); let o = 4; if (extra) { v.setUint16(o, 20, true); o += 2; } v.setUint16(o, 20, true); v.setUint16(o + 2, 0x800, true); v.setUint16(o + 8, 0x21, true); v.setUint32(o + 10, sum, true); v.setUint32(o + 14, data.length, true); v.setUint32(o + 18, data.length, true); v.setUint16(o + 22, n.length, true); return v; }, sum = crc(data);
+  const local = h(0x04034B50, false, 30), dir = h(0x02014B50, true, 46), end = new DataView(new ArrayBuffer(22));
+  end.setUint32(0, 0x06054B50, true); end.setUint16(8, 1, true); end.setUint16(10, 1, true); end.setUint32(12, 46 + n.length, true); end.setUint32(16, 30 + n.length + data.length, true);
+  return new Blob([local, n, data, dir, n, end], { type: 'application/zip' });
+}
+async function unzip(b) {
+  const v = new DataView(b.buffer, b.byteOffset, b.length); let e = b.length - 22; while (e >= 0 && v.getUint32(e, true) !== 0x06054B50) e--;
+  if (e < 0) throw new Error(t('Este arquivo .zip está quebrado.'));
+  for (let p = v.getUint32(e + 16, true), i = v.getUint16(e + 10, true); i > 0; i--) {
+    const how = v.getUint16(p + 10, true), size = v.getUint32(p + 20, true), n = v.getUint16(p + 28, true), file = new TextDecoder().decode(b.subarray(p + 46, p + 46 + n)), at = v.getUint32(p + 42, true);
+    if (/\.gba$/i.test(file)) {
+      const from = at + 30 + v.getUint16(at + 26, true) + v.getUint16(at + 28, true), raw = b.slice(from, from + size);
+      return { name: file.split('/').pop(), data: how ? new Uint8Array(await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer()) : raw };
+    }
+    p += 46 + n + v.getUint16(p + 30, true) + v.getUint16(p + 32, true);
+  }
+  throw new Error(t('Não há um arquivo .gba dentro deste .zip.'));
+}
+const store = (mode, fn) => new Promise((ok, no) => { const o = indexedDB.open('sma2-editor', 1); o.onupgradeneeded = () => o.result.createObjectStore('d'); o.onerror = () => no(o.error); o.onsuccess = () => { const t = o.result.transaction('d', mode), q = fn(t.objectStore('d')); t.oncomplete = () => { o.result.close(); ok(q.result); }; t.onerror = t.onabort = () => no(t.error); }; });
+let timer, warned = false;
+function keepLater() { clearTimeout(timer); timer = setTimeout(keep, 1500); }
+async function keep(force) {        // cópia de segurança neste navegador, para não perder o trabalho se a aba fechar
+  clearTimeout(timer); if (!rom || !touched && !force) return true;
+  try { commit(); await store('readwrite', s => s.put({ name, data: rom.data, level: lv.number }, 'rom')); return true; } catch (e) { if (!warned) toast('Este navegador não guarda cópia automática. Use Salvar ROM antes de sair.'); warned = true; return false; }
+}
+document.addEventListener('visibilitychange', () => document.hidden && keep());
+let toastTimer; function toast(text, ...a) { $('toast').textContent = t(text, ...a); $('toast').hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => $('toast').hidden = true, 6000); }
+
+function fillLevels() {
+  levelNames = rom.levelNames().map(n => n && n.replace(/ \(sala\)$/, ' ' + t('(sala)'))); const n = levelNames, opt = i => new Option(hex(i, 3) + (n[i] ? '  ' + n[i] : ''), i), all = [...n.keys()], room = s => s && s.endsWith(' ' + t('(sala)'));
+  $('level').replaceChildren(...[[t('Fases'), all.filter(i => n[i] && !room(n[i]))], [t('Salas das fases'), all.filter(i => room(n[i]))], [t('Outras'), all.filter(i => !n[i])]].map(([text, l]) => { const g = el('optgroup', { label: text }); g.append(...l.map(opt)); return g; }));
+}
+async function open(data, file, level = 0x105) {
+  const r = new RomFile(data); rom = r; name = file; lv = img = place = null; sel.clear(); undo = []; redo = []; dirty = touched = false; art.clear(); fillLevels();
+  sets = {}; for (let i = 0; i < LEVELS; i++) try { const q = rom.read(i); for (const s of q.sprites) (sets[s.id] ||= new Set()).add(q.header[2] & 15); } catch (e) { }
+  $('start').hidden = true; $('app').hidden = false; $('wait').hidden = false; const h = $('view').clientHeight; zoom = h > 800 ? 2 : h > 560 ? 1.5 : 1;
+  startWorker(); busy = true; openLevel(level);
+  try { await ask('open', rom.data); } catch (e) { $('app').hidden = true; $('start').hidden = false; lv = rom = null; throw e; } finally { busy = false; }
+  pump();
+}
+async function load(fn) { $('msg').textContent = t('Abrindo…'); try { await fn(); $('msg').textContent = ''; } catch (e) { $('msg').textContent = t('Não deu para abrir: {0}', tx(e)); } }
+async function openFile(f) { await load(async () => { let data = new Uint8Array(await f.arrayBuffer()), n = f.name; if (data[0] === 0x50 && data[1] === 0x4B) ({ name: n, data } = await unzip(data)); await open(data, n); }); }
+$('file').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) openFile(f); };
+addEventListener('dragover', e => e.preventDefault()); addEventListener('drop', e => { e.preventDefault(); const f = e.dataTransfer.files[0]; if (f && !rom) openFile(f); });
+const resume = () => load(async () => { const d = await store('readonly', s => s.get('rom')); await open(d.data, d.name, d.level); });
+$('resume').onclick = resume; store('readonly', s => s.count('rom')).then(n => { $('resume').hidden = !n; }, () => { });
+
+const embedded = !!(self.claude && claude.use), saver = embedded ? claude.use('downloads') : null;
+// baixa um arquivo; dentro do Claude, que só aceita alguns tipos, vai num .zip
+async function saveFile(file, data) {
+  if (!embedded) { const a = el('a', { href: URL.createObjectURL(new Blob([data])), download: file }); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); return toast('Salvo nos downloads: {0}', file); }
+  $('save').disabled = true;
+  try {
+    const d = await saver, z = file.replace(/\.[^.]*$/, '.zip'); if (!d) throw { code: 'unavailable' };
+    await d.save({ filename: z, data: zip(file, data) }); toast('Salvo em {0}. Os emuladores abrem o .zip direto.', z);
+  } catch (e) { toast(e.code === 'declined' ? 'Não salvei: você cancelou.' : e.code === 'rate_limited' ? 'Já há um pedido de salvar aberto. Tente de novo em instantes.' : 'Aqui não dá para salvar arquivos. Abra esta página no navegador e use Continuar ou abra a ROM de novo.'); }
+  $('save').disabled = false;
+}
+const romName = () => name.replace(/\.[^.]*$/, '').replace(/ (editada|edited)$/, '') + ' ' + t('editada');
+// executa e mostra o motivo se falhar, sem mudar nada
+const attempt = async fn => { try { await fn(); } catch (e) { toast(tx(e)); } };
+const save = () => attempt(() => { commit(); keep(); return saveFile(romName() + '.gba', rom.data); });
+const chooseFile = accept => new Promise(ok => { const i = el('input', { type: 'file', accept }); i.onchange = async () => ok(i.files[0] ? new Uint8Array(await i.files[0].arrayBuffer()) : null); i.oncancel = () => ok(null); i.click(); });
+const asRom = async d => d[0] === 0x50 && d[1] === 0x4B ? (await unzip(d)).data : d;
+
+// ---------- menu: as outras funções do Lunar Magic ----------
+const levelFile = end => 'SMA2 ' + hex(lv.number, 3) + end;
+function askText(title, text, value) {
+  const d = $('ask'), i = d.querySelector('input'); d.querySelector('h2').textContent = title; d.querySelector('label p').textContent = text; i.value = value; d.returnValue = ''; d.showModal(); i.select();
+  return new Promise(ok => d.addEventListener('close', () => ok(d.returnValue === 'ok' ? i.value : null), { once: true }));
+}
+$('ask').querySelector('input').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); $('ask').close('ok'); } };
+function check() {
+  if (!img) return; const [first, ...rest] = checkLevel(rom, lv, img, fits, spriteName).map(a => t(...a)), close = el('button', { textContent: t('Fechar'), onclick: () => $('info').close() });
+  $('info').replaceChildren(el('h2', { textContent: t('Conferir fase {0}', hex(lv.number, 3)) }), el('p', { textContent: first }), el('ul', {}, ...rest.map(s => el('li', { textContent: s }))), el('div', { className: 'end' }, close)); $('info').showModal();
+}
+async function rename() {
+  const old = rom.mapName(lv.number); if (!old) return toast('Esta fase não tem nome no mapa.');
+  const now = await askText(t('Nome da fase no mapa'), t("Até 19 letras: A a Z, 1 a 7 e ! . - , ? # '"), old); if (now === null || now === old) return;
+  rom.setMapName(lv.number, now); touched = true; keepLater(); fillLevels(); $('level').value = lv.number;
+}
+async function importLevel() { const d = await chooseFile('.sma2,application/octet-stream'); if (d) { const n = loadLevel(d, lv); edit(() => { lv = n; sel.clear(); }); } }
+async function exportImage() {
+  if (!img) return; const c = el('canvas', { width: img.width, height: img.height }), g = c.getContext('2d'); g.drawImage(img.canvas, 0, 0); g.font = FONT; g.textAlign = 'center'; g.textBaseline = 'middle'; if (view.sprites) drawSprites(g);
+  await saveFile(levelFile('.png'), new Uint8Array(await (await new Promise(ok => c.toBlob(ok))).arrayBuffer()));
+}
+async function createIps() { commit(); toast('Escolha a ROM original, para comparar. O patch guarda só as suas mudanças, sem o jogo dentro.'); const d = await chooseFile('.gba,.zip,application/octet-stream,application/zip'); if (d) await saveFile(romName() + '.ips', makeIps(new RomFile(await asRom(d)).data, rom.data)); }
+async function patchIps() { const d = await chooseFile('.ips,application/octet-stream'); if (!d) return; commit(); const now = applyIps(rom.data, d); new RomFile(now); await open(now, name, lv.number); touched = true; keepLater(); toast('Patch aplicado. Salve a ROM para levar a mudança.'); }
+function messages() {
+  const d = $('msgs'), s = d.querySelector('select'), box = d.querySelector('textarea'); let at = 0, old; const list = [];
+  for (let i = 0; i < 36; i++) for (const alt of [false, true]) { const m = rom.message(i, alt); if (m !== null) list.push([i, alt]); }
+  s.replaceChildren(...list.map(([i, alt], k) => new Option(String(i + 1).padStart(2, '0') + (alt ? 'b ' : '  ') + (rom.message(i, alt).split('\n').map(l => l.trim()).find(l => l) || t('(vazia)')), k)));
+  const show = k => { at = k; s.value = k; box.value = old = rom.message(...list[k]).split('\n').map(l => l.trimEnd()).join('\n').trimEnd(); };
+  const apply = () => { if (box.value === old) return true; try { rom.setMessage(...list[at], box.value); old = box.value; touched = true; keepLater(); return true; } catch (e) { alertIn(tx(e)); return false; } };
+  const alertIn = text => { d.querySelector('p').textContent = text; }; const hint = t('Até 8 linhas de 24 letras. Itens com b são a segunda versão da mesma mensagem.');
+  s.onchange = () => { if (apply()) { alertIn(hint); show(+s.value); } else s.value = at; };
+  $('msgok').onclick = () => { if (apply()) alertIn(t('Mensagem guardada. Salve a ROM para levar a mudança.')); }; $('msgclose').onclick = () => d.close(); alertIn(hint); show(0); d.showModal();
+}
+function menu() {
+  const d = $('menu'), go = fn => () => { d.close(); attempt(fn); }, grid = (title, ...k) => [el('h3', { textContent: title }), el('div', { className: 'grid' }, ...k)], b = (text, fn) => el('button', { textContent: text, onclick: go(fn) });
+  const box = (key, text) => { const c = el('input', { type: 'checkbox', checked: view[key] }); c.onchange = () => { view[key] = c.checked; drawTop(); if (key[0] === 'l') { wantRender = true; pump(); } }; return el('label', {}, c, text); };
+  d.replaceChildren(el('div', { className: 'end', style: 'margin:0' }, el('button', { textContent: t('Fechar'), onclick: () => d.close() })),
+    ...grid(t('Editar'), b(t('Selecionar tudo'), selectAll), b(t('Recortar'), () => { copy(); remove(); }), b(t('Copiar'), copy), b(t('Colar'), paste), b(t('Colocar por número'), insertByNumber), b(t('Trocar o número'), changeNumber),
+      b(t('Trazer para a frente'), () => order(2)), b(t('Avançar'), () => order(1)), b(t('Recuar'), () => order(-1)), b(t('Enviar para trás'), () => order(-2)), b(tab === 's' ? t('Apagar todos os sprites') : t('Apagar todos os blocos'), removeAll)),
+    ...grid(t('Exibir'), box('grid', t('Grade')), box('sprites', t('Sprites')), box('codes', t('Números dos sprites')), box('marks', t('Entradas e saídas')), box('l1', t('Camada 1')), box('l2', t('Camada 2 / fundo')), box('screen', t('Tela do jogo'))),
+    ...grid(t('Fase'), b(t('Conferir fase'), check), b(t('Nome da fase no mapa'), rename), b(t('Exportar fase'), () => saveFile(levelFile('.sma2'), saveLevel(lv))), b(t('Importar fase'), importLevel), b(t('Salvar a imagem da fase'), exportImage)),
+    ...grid(t('ROM'), b(t('Mensagens do jogo'), messages), b(t('Criar patch IPS'), createIps), b(t('Aplicar patch IPS'), patchIps)),
+    el('h3', { textContent: t('Idioma') + (t('Idioma') === 'Language' ? '' : ' (Language)') }), langBox()); d.showModal();
+}
+$('more').onclick = menu;
+function langBox(s = el('select')) {
+  s.setAttribute('aria-label', t('Idioma')); s.replaceChildren(new Option(t('Automático (o do navegador)'), ''), ...TEXTS.codes.map((c, i) => new Option(TEXTS.names[i], c))); s.value = chosenLang;
+  s.onchange = async () => {        // guarda o trabalho e recarrega a página no idioma novo
+    if (rom && !await keep(true)) { s.value = chosenLang; return; }
+    try { localStorage.setItem('idioma', s.value); if (rom) sessionStorage.setItem('retomar', '1'); } catch (e) { s.value = chosenLang; return toast('Este navegador não deixa guardar o idioma.'); }
+    location.reload();
+  }; return s;
+}
+langBox(document.querySelector('.lang'));
+
+// ---------- teste: EmulatorJS (núcleo mGBA) num quadro próprio. O emulador vem da internet; a ROM não sai do aparelho. ----------
+const EMULATOR = 'https://cdn.emulatorjs.org/4.2.3/data/';
+function play() {
+  try { commit(); self.testFile = rom.testRom(lv.number); } catch (e) { return toast(tx(e)); }
+  keep(); stop(); self.testFailed = () => { closeGame(); toast('O emulador não carregou. O teste precisa de internet.'); };
+  const f = el('iframe', { title: t('Emulador'), allow: 'autoplay; fullscreen; gamepad' });
+  f.srcdoc = `<!DOCTYPE html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body,#game{margin:0;width:100%;height:100%;background:#000;overflow:hidden}</style><div id="game"></div><script>
+// aberta do disco, a página não pode ler controles USB e o emulador quebraria
+try{navigator.getGamepads()}catch(e){navigator.getGamepads=()=>[]}
+EJS_player='#game';EJS_core='mgba';EJS_gameUrl=new File([parent.testFile],'teste.gba');EJS_gameName='teste-sma2';EJS_pathtodata='${EMULATOR}';EJS_startOnLoaded=true;EJS_language='${lang}';EJS_volume=0.5;EJS_Buttons={saveState:false,loadState:false,quickSave:false,quickLoad:false,saveSavFiles:false,loadSavFiles:false,cheat:false,cacheManager:false,contextMenu:false,exitEmulation:false,screenRecord:false,screenshot:false,netplay:false};<\/script><script src="${EMULATOR}loader.js" onerror="parent.testFailed()"><\/script>`;
+  f.onload = () => f.contentWindow.focus();
+  $('gametext').textContent = $('level').selectedOptions[0].text + (matchMedia('(pointer:coarse)').matches ? '' : '. ' + t('Setas andam, Z pula, X corre, Enter pausa.'));
+  $('game').append(f); $('game').hidden = false; $('app').inert = true;
+}
+function closeGame() { const f = $('game').querySelector('iframe'); if (f) f.remove(); self.testFile = null; $('game').hidden = true; $('app').inert = false; $('play').focus(); }
+$('play').onclick = play; $('stopgame').onclick = closeGame;
+$('save').onclick = save; $('undo').onclick = () => travel(undo, redo); $('redo').onclick = () => travel(redo, undo); $('in').onclick = () => zoomBy(1); $('out').onclick = () => zoomBy(-1);
+$('level').onchange = e => { stop(); openLevel(+e.target.value); }; $('find').oninput = fill; $('layer').onchange = e => { layer2 = e.target.value === '1'; sel.clear(); drawTop(); tools(); }; $('fit').onchange = fill;
+document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => { tab = b.dataset.t; multi = false; if (tab === 'e' || [...sel].some(o => !isBlock(o) && !isSprite(o))) sel.clear(); stop(); fill(); drawTop(); });
+addEventListener('keydown', e => {
+  if (!lv || !$('game').hidden || document.querySelector('dialog[open]')) return; const k = e.key.toLowerCase(), ctrl = e.ctrlKey || e.metaKey, typing = /INPUT|SELECT|TEXTAREA/.test(e.target.tagName) && e.target.type !== 'checkbox';
+  const o = one(), far = o && o.exit ? 16 : 1, arrows = { arrowleft: [-far, 0], arrowright: [far, 0], arrowup: [0, -far], arrowdown: [0, far] }[k];
+  const ctrls = { s: save, z: () => e.shiftKey ? travel(redo, undo) : travel(undo, redo), y: () => travel(redo, undo), a: selectAll, c: copy, x: () => { copy(); remove(); }, v: paste, delete: removeAll };
+  const keys = { delete: remove, backspace: remove, escape: () => { sel.clear(); stop(); drawTop(); panel(); }, insert: insertByNumber, '=': () => order(1), '+': () => order(2), '-': () => order(-1), _: () => order(-2), pageup: () => openLevel((lv.number + LEVELS - 1) % LEVELS), pagedown: () => openLevel((lv.number + 1) % LEVELS) };
+  const fn = typing ? ctrl && k === 's' && save : ctrl ? ctrls[k] : arrows ? sel.size && (() => e.shiftKey ? resize(...arrows) : moveSel(...arrows)) : keys[k];
+  if (fn) { e.preventDefault(); attempt(fn); }
+});
+try { if (sessionStorage.getItem('retomar')) { sessionStorage.removeItem('retomar'); resume(); } } catch (e) { }
+const hot = self.claude && claude.hot; if (hot) { hot.snapshot(() => ({ open: !!rom })); hot.ready(d => d && d.open && resume()); }
+}
+</script></body></html>

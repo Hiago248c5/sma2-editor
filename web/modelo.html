@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="en-US"><head><meta charset="utf-8">
+<title>Editor de fases SMA2</title>
+<meta name="claude:search" content="Editor de fases para Super Mario Advance 2 (GBA), no estilo do Lunar Magic, para PC e celular. A pessoa abre a própria ROM, coloca, move e apaga blocos e sprites, troca a música, o tempo e as cores da fase, e salva uma ROM nova. Tela com céu azul, colinas e chão de terra, com a fase desenhada em pixels.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:light dark;--sky:light-dark(#8fc7ff,#14224a);--hill:light-dark(#5fbf86,#1f5a52);--hill2:light-dark(#9fe0c0,#1a3f55);--dirt:light-dark(#f7d9a0,#3a2616);--dirt2:light-dark(#fff1d0,#4d3420);--grass:#1fa24a;--ink:light-dark(#2a1808,#fdeed2);--line:light-dark(#8a5522,#8d6238);--red:#d62a1e}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+html,body{height:100%;margin:0}
+body{background:var(--sky);color:var(--ink);font:500 16px/1.4 Fredoka,"Trebuchet MS",sans-serif;overflow:hidden}
+button,select,input,.file{font:inherit;color:inherit;min-height:44px;border:2px solid var(--line);border-radius:10px;background:var(--dirt2);padding:0 12px}
+button,.file{cursor:pointer}button:disabled{opacity:.4;cursor:default}
+:focus-visible{outline:3px solid #0a5cff;outline-offset:2px}.main{background:var(--red);border-color:#7d120a;color:#fff}
+#start{height:100%;overflow:auto;display:grid;grid-template-rows:1fr auto;text-align:center}
+#start svg{display:block;overflow:visible;width:100%;height:clamp(200px,42vh,420px)}
+#hello{position:relative;z-index:1;padding:32px 16px 0;align-self:center}h1{font-size:clamp(34px,7vw,52px);line-height:1.05;margin:0 0 12px;font-weight:600}
+#hello p{max-width:34em;margin:0 auto 18px}#hello .row{display:flex;flex-wrap:wrap;gap:12px;justify-content:center}
+.file{display:inline-flex;align-items:center;font-size:18px;padding:0 22px;min-height:52px}.file:focus-within{outline:3px solid #0a5cff;outline-offset:2px}.file input{position:absolute;opacity:0;width:1px;min-height:0;height:1px}
+#app{height:100%;display:grid;grid-template:auto minmax(0,1fr) auto minmax(190px,40%)/minmax(0,1fr);grid-template-areas:"bar" "view" "tools" "panel"}
+#bar{grid-area:bar;display:flex;flex-wrap:wrap;gap:6px;padding:8px;background:var(--dirt);border-bottom:2px solid var(--line)}
+#level{flex:1 1 170px}#bar button{padding:0 11px;flex:none}
+#view{grid-area:view;overflow:auto;overscroll-behavior:contain;position:relative}
+#stage{position:relative;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}#stage canvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated}
+#stage.put{cursor:crosshair}
+#tools{grid-area:tools;display:flex;align-items:center;gap:6px;padding:6px 8px;min-height:58px;background:var(--dirt);border-top:8px solid var(--grass);overflow-x:auto}
+#tools b{flex:1 1 90px;font-weight:600;line-height:1.15;overflow:hidden;max-height:2.4em}#tools button{flex:none;padding:0 10px}
+#panel{grid-area:panel;display:flex;flex-direction:column;background:var(--dirt);min-height:0}
+#tabs{display:flex;gap:6px;padding:4px 8px}#tabs button{flex:1;padding:0 6px}#tabs [aria-selected=true]{background:var(--grass);border-color:#0c5525;color:#fff}
+.find{display:flex;gap:10px;padding:4px 8px;align-items:center}.find input[type=search]{flex:1}.find label{display:flex;align-items:center;gap:6px;font-size:14px;line-height:1.15;flex:0 1 auto}
+input[type=checkbox]{width:22px;min-height:22px;height:22px;flex:none;margin:0}
+#list{flex:1;overflow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(98px,1fr));grid-auto-rows:max-content;gap:6px;padding:6px 8px 12px}
+#list button{display:grid;grid-template-rows:48px auto;justify-items:center;align-items:center;gap:4px;padding:5px 4px;font-size:13px;line-height:1.15}
+#list button[aria-pressed=true]{background:var(--grass);border-color:#0c5525;color:#fff}#list .none{opacity:.45}#list canvas{max-width:84px;max-height:48px;image-rendering:pixelated}
+#list i{width:100%;height:48px;border-radius:6px;background:#7fb0ea;display:grid;place-items:center;font-style:normal;color:#10203a}
+#fields{flex:1;overflow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));grid-auto-rows:max-content;gap:10px;padding:8px 8px 16px}#fields label{display:grid;gap:3px;font-size:14px}#fields select{font-size:16px;width:100%}
+#fields p{grid-column:1/-1;margin:0;font-size:14px}
+#game{position:fixed;inset:0;z-index:8;display:grid;grid-template-rows:auto minmax(0,1fr);background:#000}#game>div{display:flex;gap:10px;align-items:center;padding:8px;background:var(--dirt);border-bottom:2px solid var(--line)}#game p{flex:1;margin:0;font-size:14px;line-height:1.2}#game iframe{width:100%;height:100%;border:0;display:block}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);width:max-content;max-width:min(92vw,460px);background:#2a1808;color:#fff;padding:12px 18px;border-radius:12px;z-index:9}
+#wait{position:absolute;inset:0;margin:auto;width:max-content;height:max-content;max-width:90%;background:#2a1808;color:#fff;border-radius:12px;padding:14px 20px;z-index:5;grid-area:view;position:relative}
+@media(max-width:560px){#level{flex-basis:calc(100% - 130px);order:-2}#play{order:-1}#save{margin-left:auto}#tools{flex-wrap:wrap}#tools b{flex-basis:100%}#tools button{flex:1}}
+@media(min-width:860px){#app{grid-template:auto minmax(0,1fr) auto/340px minmax(0,1fr);grid-template-areas:"bar bar" "panel view" "panel tools"}#panel{border-right:2px solid var(--line);padding-top:6px}}
+#marks{flex:1;overflow:auto;display:flex;flex-direction:column;gap:8px;padding:8px 8px 16px}#marks label{display:grid;gap:3px;font-size:14px}#marks p{margin:0;font-size:14px}#marks>.row{display:flex;gap:8px;justify-content:flex-start;margin:0}#marks .item{text-align:left;padding:8px 12px;flex:none}#marks .item[aria-pressed=true]{background:var(--grass);border-color:#0c5525;color:#fff}
+dialog{color:var(--ink);background:var(--dirt);border:2px solid var(--line);border-radius:14px;padding:16px;width:min(94vw,560px);max-height:88vh;overflow:auto}dialog::backdrop{background:rgba(20,10,0,.55)}
+dialog h2{margin:0 0 12px;font-size:20px;font-weight:600}dialog h3{margin:18px 0 8px;font-size:15px;font-weight:600}dialog p{margin:0 0 10px}dialog .end{display:flex;gap:8px;justify-content:flex-end;margin-top:14px}
+dialog input,dialog select,dialog textarea{width:100%;font-size:16px}dialog textarea{color:inherit;border:2px solid var(--line);border-radius:10px;background:var(--dirt2);padding:10px;font-family:Consolas,Menlo,monospace;white-space:pre;overflow-x:auto;resize:vertical;margin-top:8px}
+#menu .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(136px,1fr));gap:8px}#menu .grid button{line-height:1.15;padding:4px 8px}#menu .grid label{display:flex;align-items:center;gap:8px;min-height:44px;line-height:1.15}#menu .grid input{width:22px}
+#info ul{margin:0;padding-left:20px}#info li{margin:6px 0}#many[aria-pressed=true]{background:var(--grass);color:#fff}.tongue{display:inline-flex;gap:10px;align-items:center;margin-top:18px}
+</style></head><body>
+<main id="start"><div id="hello"><h1>Editor de fases SMA2</h1>
+<p>Abra a sua ROM do Super Mario Advance 2, versão USA. O arquivo fica só neste aparelho, e o original não muda.</p>
+<div class="row"><label class="file main">Abrir ROM<input type="file" id="file" accept=".gba,.zip,.bin,application/octet-stream,application/zip"></label><button id="resume" hidden>Continuar de onde parei</button></div><p id="msg" role="status"></p><label class="tongue"><span>Idioma</span><select class="lang"></select></label></div>
+<svg viewBox="0 0 1200 420" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+<g fill="#fff" opacity=".85"><path d="M130 90q0-34 40-34 18-34 58-22 44-12 54 26 40 2 36 32z"/><path d="M850 60q0-26 32-26 14-26 46-17 34-9 43 20 31 2 28 23z"/></g>
+<g fill="var(--hill2)"><path d="M-40 420V240a110 110 0 0 1 220 0v180zM330 420V170a120 120 0 0 1 240 0v250zM880 420V200a130 130 0 0 1 260 0v220z"/></g>
+<g fill="var(--hill)"><path d="M150 420V280a105 105 0 0 1 210 0v140zM600 420V230a130 130 0 0 1 260 0v190zM1080 420V300a100 100 0 0 1 200 0v120z"/></g>
+<g fill="#fff" opacity=".4"><ellipse cx="230" cy="260" rx="10" ry="20"/><ellipse cx="285" cy="300" rx="10" ry="20"/><ellipse cx="700" cy="200" rx="12" ry="24"/><ellipse cx="770" cy="250" rx="12" ry="24"/><ellipse cx="690" cy="300" rx="12" ry="24"/></g>
+<g stroke="#2a1808" stroke-width="4"><path d="M400 372V268h110v104z" fill="#f0a43a"/><path d="M400 320h110M455 268v104" /><path d="M912 372V292h92v80z" fill="#28b45a"/><path d="M898 258h120v36H898z" fill="#3fd472"/></g><path d="M924 296v74M912 262v28" stroke="#b9ffd0" stroke-width="10"/>
+<path d="M0 370h1200v50H0z" fill="var(--dirt)"/><path d="M0 366h1200v16q-15 14-30 0t-30 0-30 0-30 0-30 0-30 0-30 0-30 0-30 0-30 0-30 0-30 0-30 0-30 0-30 0-30 0-30 0-30 0-30 0-30 0-30 0-30 0-30 0-30 0-30 0-30 0-30 0-30 0-30 0-30 0-30 0-30 0-30 0-30 0-30 0-30 0-30 0-30 0-30 0-30 0z" fill="var(--grass)" stroke="#2a1808" stroke-width="4"/></svg></main>
+<div id="app" hidden>
+<div id="bar"><select id="level" aria-label="Fase"></select><button id="undo" aria-label="Desfazer" title="Desfazer (Ctrl+Z)">↶</button><button id="redo" aria-label="Refazer" title="Refazer (Ctrl+Y)">↷</button><button id="out" aria-label="Diminuir zoom">−</button><button id="in" aria-label="Aumentar zoom">+</button><button id="play">▶ Testar</button><button id="more" aria-label="Mais funções">☰</button><button id="save" class="main">Salvar ROM</button></div>
+<div id="view"><div id="stage"><canvas id="base"></canvas><canvas id="top" role="img" aria-label="Desenho da fase"></canvas></div></div><div id="wait" role="status" hidden>Preparando o jogo…</div>
+<div id="tools"></div>
+<div id="panel"><div id="tabs" role="tablist"><button role="tab" data-t="b">Blocos</button><button role="tab" data-t="s">Sprites</button><button role="tab" data-t="f">Fase</button><button role="tab" data-t="e">Entradas</button></div>
+<div class="find"><input type="search" id="find" placeholder="Procurar" aria-label="Procurar"><label id="fitbox"><input type="checkbox" id="fit" checked>Só os que combinam</label><select id="layer" aria-label="Camada"><option value="0">Camada 1</option><option value="1">Camada 2</option></select></div><div id="list"></div><div id="fields" hidden></div><div id="marks" hidden></div></div></div>
+<dialog id="menu"></dialog><dialog id="info"></dialog>
+<dialog id="ask"><form method="dialog"><h2></h2><label><p></p><input autocomplete="off" spellcheck="false"></label><div class="end"><button value="">Cancelar</button><button value="ok" class="main">OK</button></div></form></dialog>
+<dialog id="msgs"><h2>Mensagens do jogo</h2><select aria-label="Mensagem"></select><textarea rows="8" spellcheck="false" aria-label="Texto da mensagem"></textarea><p>Até 8 linhas de 24 letras. Itens com b são a segunda versão da mesma mensagem.</p><div class="end"><button id="msgclose">Fechar</button><button id="msgok" class="main">Aplicar</button></div></dialog>
+<div id="game" role="dialog" aria-label="Teste da fase" hidden><div><p id="gametext"></p><button id="stopgame" class="main">Fechar</button></div></div>
+<div id="toast" role="alert" hidden></div>
+<script id="nucleo">
+/*NUCLEO*/
+</script>
+<script>
+/*NOMES*/
+{
+const $ = id => document.getElementById(id), el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
+const hex = (v, n = 2) => v.toString(16).toUpperCase().padStart(n, '0');
+let rom, lv, img, name, sel = new Set(), place = null, tab = 'b', zoom = 2, undo = [], redo = [], dirty = false, drag = null, art = new Map(), sets, center = true, layer2 = false, multi = false, band = null, clip = null, pointer = null, touched = false;
+const view = { grid: false, sprites: true, marks: true, l1: true, l2: true, screen: false, codes: false };
+const tx = e => t(e.message, ...(e.args || []));
+
+// ---------- pedidos ao Worker: a fase primeiro, depois os sprites dela, depois os ícones à vista ----------
+let worker, busy = false, wantRender = false, seq = 0, waiting = {};
+const ask = (op, ...args) => new Promise((ok, no) => { waiting[++seq] = { ok, no }; worker.postMessage({ id: seq, op, args }); });
+function startWorker() {
+  if (worker) worker.terminate(); waiting = {}; busy = false;
+  worker = new Worker(URL.createObjectURL(new Blob([$('nucleo').textContent], { type: 'text/javascript' })));
+  worker.onmessage = e => { const w = waiting[e.data.id]; delete waiting[e.data.id]; if (w) e.data.error ? w.no(new Error(e.data.error)) : w.ok(e.data.out); };
+  worker.onerror = e => { for (const w of Object.values(waiting)) w.no(new Error(e.message || t('O desenho parou.'))); waiting = {}; };
+}
+const blockKey = (n, s) => 'b' + [lv.header[4] & 15, lv.header[3] & 7, lv.header[0] >> 5, n, s];
+const spriteKey = s => 's' + [sceneKey(lv), s.id, s.extra, s.x & 1, s.y & 1];
+const toCanvas = o => { const c = el('canvas', { width: o.width, height: o.height }); c.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(o.pixels.buffer), o.width, o.height), 0, 0); c.left = o.left; c.top = o.top; c.empty = !o.pixels.some(p => p); return c; };
+const plain = () => ({ header: lv.header, number: lv.number });
+async function pump() {
+  if (busy || !lv) return; busy = true;
+  try {
+    while (lv) {
+      if (wantRender) {
+        wantRender = false; const now = lv;
+        try {
+          const r = await ask('render', now, view.l2, view.l1); if (now.number !== lv.number) { wantRender = true; continue; }
+          r.canvas = toCanvas(r); img = r; now.good = true; showBase();
+        } catch (e) {
+          if (undo.length && undo[undo.length - 1].number === lv.number) { lv = undo.pop(); sel.clear(); wantRender = true; toast('O jogo não aceita essa mudança e ela foi desfeita: {0}', tx(e)); refresh(); }
+          else { img = null; showBase(); toast(tx(e)); }
+        }
+        $('wait').hidden = true; continue;
+      }
+      let key, job; const s = lv.sprites.find(s => !art.has(spriteKey(s)));
+      if (s) { key = spriteKey(s); job = ['sprite', plain(), s]; }
+      else { const b = visible.values().next().value; if (!b) break; visible.delete(b); key = b.key; job = b.job; if (!b.isConnected || art.has(key)) { paintIcon(b); continue; } }
+      let c = null; try { const o = await ask(...job); c = o && toCanvas(o); } catch (e) { }
+      if (art.size > 3000) art.clear();       // shortcut: esvazia tudo de uma vez; trocar por descarte do mais antigo se pesar
+      art.set(key, c); s ? drawTop() : 0; document.querySelectorAll('#list button').forEach(b => b.key === key && paintIcon(b));
+    }
+  } finally { busy = false; }
+}
+
+// ---------- tela da fase ----------
+const one = () => sel.size === 1 ? [...sel][0] : null, isBlock = o => o.num !== undefined, isSprite = o => o.id !== undefined;
+const layer = () => layer2 && lv.objects2 || lv.objects;                    // a camada em edição
+const upright = o => !!img && !!(layer2 && o && isBlock(o) ? img.vertical2 : img.vertical);
+function showBase() {
+  const w = img ? img.width : 512, h = img ? img.height : 432;
+  for (const id of ['base', 'top']) if ($(id).width !== w || $(id).height !== h) { $(id).width = w; $(id).height = h; }
+  const g = $('base').getContext('2d'); g.clearRect(0, 0, w, h); if (img) g.drawImage(img.canvas, 0, 0);
+  setZoom(zoom); if (center && img) { center = false; const p = rom.mainSpot(lv), v = $('view'); v.scrollLeft = (p.x - 60) * zoom; v.scrollTop = (p.y + 60) * zoom - v.clientHeight * .6; }
+  drawTop();
+}
+function setZoom(z) { zoom = z; $('stage').style.width = $('top').width * z + 'px'; $('stage').style.height = $('top').height * z + 'px'; }
+function zoomBy(d) {
+  const Z = [.5, 1, 1.5, 2, 3, 4], v = $('view'), old = zoom, n = Z[clamp(Z.indexOf(zoom) + d, 0, Z.length - 1)], x = (v.scrollLeft + v.clientWidth / 2) / old, y = (v.scrollTop + v.clientHeight / 2) / old;
+  setZoom(n); v.scrollLeft = x * n - v.clientWidth / 2; v.scrollTop = y * n - v.clientHeight / 2;
+}
+// índice do bloco entre os que não são saídas = índice em img.cells
+const cellsOf = o => img && (layer2 ? img.cells2 : img.cells)[layer().filter(q => !q.exit).indexOf(o)] || [];
+const hasMiddle = () => lv.midwayLevel !== 0 || lv.objects.some(b => b.num === 0x15 && !(b.size & 15) || b.num === 0 && b.size === 0x46);
+const marks = () => [...lv.objects.filter(b => b.exit), ...lv.entrances, ...(hasMiddle() ? ['middle'] : []), 'start'];
+const exitText = b => t(b.flags & 2 ? 'Saída: entrada {0}' : 'Saída: fase {0}', hex(lv.number & 0x100 | b.dest, 3));
+const markText = m => m === 'start' ? t('Início') : m === 'middle' ? t('Ponto médio') : m.exit ? exitText(m) : t('Entrada {0}', hex(m.slot, 3));
+function boxOf(it) {
+  if (it.exit) { const g = $('top').getContext('2d'), v = upright(); g.font = FONT; return { x: v ? 3 : it.screen * 256 + 3, y: v ? it.screen * 256 + 3 : 3, w: g.measureText(exitText(it)).width + 8, h: 15 }; }
+  if (!isBlock(it) && !isSprite(it)) { const p = it === 'start' ? rom.mainSpot(lv) : it === 'middle' ? rom.midwaySpot(lv) : rom.entranceSpot(lv, it); return { x: p.x, y: p.y, w: 16, h: 32 }; }
+  const c = cellOf(it, upright(it));
+  if (isSprite(it)) { const a = art.get(spriteKey(it)); return a ? { x: c.x * 16 + a.left, y: c.y * 16 + a.top, w: a.width, h: a.height } : { x: c.x * 16, y: c.y * 16, w: 16, h: 16 }; }
+  const cs = cellsOf(it); if (!cs.length) return { x: c.x * 16, y: c.y * 16, w: 16, h: 16 };
+  let x0 = 1e9, y0 = 1e9, x1 = 0, y1 = 0; for (const v of cs) { const x = v % img.columns, y = v / img.columns | 0; x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); }
+  return { x: x0 * 16, y: y0 * 16, w: (x1 - x0 + 1) * 16, h: (y1 - y0 + 1) * 16 };
+}
+const FONT = '600 10px sans-serif', moved = o => drag && drag.moved && sel.has(o) ? { x: drag.dx * 16, y: drag.dy * 16 } : { x: 0, y: 0 };
+function drawSprites(g) {
+  for (const s of lv.sprites) {
+    const a = art.get(spriteKey(s)), c = cellOf(s, upright()), d = moved(s), x = c.x * 16 + d.x, y = c.y * 16 + d.y;
+    if (a) g.drawImage(a, x + a.left, y + a.top); if (a && !view.codes) continue;
+    const top = a ? y + a.top : y, left = a ? x + a.left : x; g.fillStyle = '#d62a1e'; g.fillRect(left, top, 16, a ? 11 : 16); g.fillStyle = '#fff'; g.fillText(hex(s.id), left + 8, top + (a ? 6 : 9));
+  }
+}
+function drawTop() {
+  const g = $('top').getContext('2d'), W = $('top').width, H = $('top').height; g.clearRect(0, 0, W, H); if (!lv) return;
+  g.font = FONT; g.textBaseline = 'middle'; g.textAlign = 'center';
+  if (view.grid) for (let v = 0; v <= Math.max(W, H); v += 16) { const edge = v % 256 === 0; g.fillStyle = edge && !upright() ? '#ffdc50' : 'rgba(255,255,255,.3)'; g.fillRect(v, 0, 1, H); g.fillStyle = edge && upright() ? '#ffdc50' : 'rgba(255,255,255,.3)'; g.fillRect(0, v, W, 1); }
+  if (view.sprites || tab === 's') drawSprites(g);
+  for (const m of marks()) {
+    if (m !== 'start' && !view.marks && tab !== 'e') continue; const b = boxOf(m), d = moved(m), x = b.x + d.x, y = b.y + d.y, text = markText(m);
+    if (m.exit) { g.fillStyle = '#ffdc50'; g.fillRect(x, y, b.w, b.h); g.fillStyle = '#000'; g.fillText(text, x + b.w / 2, y + 8); continue; }
+    const c = m === 'start' ? '214,42,30' : m === 'middle' ? '30,140,75' : '140,80,210', w = g.measureText(text).width + 6; g.fillStyle = `rgba(${c},.6)`; g.fillRect(x, y, 16, 32);
+    g.fillStyle = `rgb(${c})`; g.fillRect(x + 8 - w / 2, y - 13, w, 13); g.fillStyle = '#fff'; g.fillText(text, x + 8, y - 6);
+  }
+  for (const o of sel) {
+    const b = boxOf(o), d = moved(o); b.x += d.x; b.y += d.y; if (isBlock(o) && (d.x || d.y)) { g.fillStyle = 'rgba(255,255,255,.45)'; g.fillRect(b.x, b.y, b.w, b.h); }
+    g.lineWidth = 3; g.strokeStyle = '#000'; g.strokeRect(b.x - .5, b.y - .5, b.w + 1, b.h + 1); g.lineWidth = 1.5; g.strokeStyle = '#ffe100'; g.strokeRect(b.x - .5, b.y - .5, b.w + 1, b.h + 1);
+  }
+  const frame = (x, y, w, h) => { g.lineWidth = 3; g.strokeStyle = '#000'; g.strokeRect(x, y, w, h); g.lineWidth = 1.5; g.strokeStyle = '#fff'; g.strokeRect(x, y, w, h); };
+  if (view.screen) { const p = pointer || rom.mainSpot(lv); frame(clamp(p.x - 120, 1, Math.max(1, W - 241)), clamp(p.y - 80, 1, Math.max(1, H - 161)), 240, 160); }       // o que cabe na tela do GBA
+  if (band) { const b = bandBox(); frame(b.x, b.y, b.w, b.h); }
+}
+const bandBox = () => ({ x: Math.min(band.x, band.x2), y: Math.min(band.y, band.y2), w: Math.abs(band.x - band.x2), h: Math.abs(band.y - band.y2) });
+function hit(p) {
+  const inside = (b, m = 0) => p.x >= b.x - m && p.x < b.x + b.w + m && p.y >= b.y - m && p.y < b.y + b.h + m;
+  if (tab === 'e') return marks().reverse().find(m => inside(boxOf(m), 3)) || null;
+  const chosen = [...sel].find(o => isSprite(o) && inside(boxOf(o), 4)); if (chosen) return chosen;      // o escolhido tem preferência
+  if (inside(boxOf('start'))) return 'start';
+  const s = view.sprites && [...lv.sprites].reverse().find(s => inside(boxOf(s))); if (s || !img) return s || null;
+  const cell = (p.y >> 4) * img.columns + (p.x >> 4), objs = layer().filter(o => !o.exit), cells = layer2 ? img.cells2 : img.cells, mine = [...sel].find(o => isBlock(o) && cellsOf(o).includes(cell)); if (mine) return mine;
+  for (let i = objs.length - 1; i >= 0; i--) if (cells[i] && cells[i].includes(cell)) return objs[i];
+  return objs.find((o, i) => !(cells[i] && cells[i].length) && inside(boxOf(o))) || null;
+}
+const pointAt = e => { const r = $('top').getBoundingClientRect(); return { x: (e.clientX - r.left) / zoom | 0, y: (e.clientY - r.top) / zoom | 0 }; };
+// blocos cabem em 27 linhas (fase deitada) ou 32 colunas (em pé), dentro das telas da fase
+const limit = (c, v = upright()) => { const n = img ? img.screens * 16 - 1 : 511; return v ? { x: clamp(c.x, 0, 31), y: clamp(c.y, 0, n) } : { x: clamp(c.x, 0, n), y: clamp(c.y, 0, 26) }; };
+
+function moveSel(dx, dy) {
+  if (!sel.size || !dx && !dy) return; const m = one(), step = (move, p) => edit(() => move({ x: p.x + dx * 16, y: p.y + dy * 16 }));
+  if (m === 'start') return step(p => rom.moveMain(lv, p), rom.mainSpot(lv));
+  if (m === 'middle') return step(p => rom.moveMidway(lv, p), rom.midwaySpot(lv));
+  if (m && m.slot !== undefined) return step(p => rom.moveEntrance(lv, m, p), rom.entranceSpot(lv, m));
+  if (m && m.exit) { const s = clamp(m.screen + Math.round((upright() ? dy : dx) / 16), 0, 31); if (s !== m.screen) edit(() => m.screen = s); return; }
+  const to = [...sel].map(o => { const v = upright(o), c = cellOf(o, v), want = { x: c.x + dx, y: c.y + dy }, n = limit(want, v); return { o, v, c, n, ok: n.x === want.x && n.y === want.y }; });
+  if (to.length > 1 && to.some(q => !q.ok) || to.every(q => q.n.x === q.c.x && q.n.y === q.c.y)) return;       // o grupo anda junto ou não anda
+  edit(() => to.forEach(q => placeAt(q.o, q.n, q.v)));
+}
+const pick = h => { sel = new Set(h ? [h] : []); };
+const stage = $('stage');
+stage.addEventListener('pointerdown', e => {
+  if (!lv || e.button) return; stage.dragged = false; if (place || multi || e.ctrlKey) return;
+  const p = pointAt(e), h = hit(p), touch = e.pointerType === 'touch'; if (touch && !sel.has(h)) return;       // no celular: toque escolhe, segundo toque arrasta
+  if (h) { if (!sel.has(h)) pick(h); drag = { x: p.x, y: p.y, dx: 0, dy: 0, moved: false }; } else { sel.clear(); if (tab !== 'e') band = { x: p.x, y: p.y, x2: p.x, y2: p.y }; }
+  stage.setPointerCapture(e.pointerId); drawTop(); tools(); panel();
+});
+stage.addEventListener('touchstart', e => { if (drag && e.touches.length === 1) e.preventDefault(); }, { passive: false });
+stage.addEventListener('pointermove', e => {
+  if (!lv) return; const p = pointAt(e); pointer = p;
+  if (band) { band.x2 = p.x; band.y2 = p.y; return drawTop(); }
+  if (!drag) { if (view.screen) drawTop(); return; } const dx = Math.round((p.x - drag.x) / 16), dy = Math.round((p.y - drag.y) / 16);
+  if (dx === drag.dx && dy === drag.dy) return; drag.dx = dx; drag.dy = dy; drag.moved = true; drawTop();
+});
+const both = () => [...(tab === 'b' ? [] : lv.sprites), ...(tab === 's' ? [] : layer().filter(o => !o.exit))];        // o que a aba deixa escolher em grupo
+const drop = ok => {
+  if (band) { const b = bandBox(); band = null; stage.dragged = b.w + b.h > 6; if (ok && stage.dragged) sel = new Set(both().filter(o => { const q = boxOf(o); return q.x < b.x + b.w && q.x + q.w > b.x && q.y < b.y + b.h && q.y + q.h > b.y; })); drawTop(); return tools(); }
+  if (!drag) return; const d = drag; drag = null; stage.dragged = d.moved; if (ok && d.moved) moveSel(d.dx, d.dy); drawTop();
+};
+stage.addEventListener('pointerup', () => drop(true)); stage.addEventListener('pointercancel', () => drop(false));
+stage.addEventListener('click', e => {
+  if (!lv || stage.dragged) return; const p = pointAt(e); pointer = p;
+  if (!place) { const h = hit(p); if ((multi || e.ctrlKey) && tab !== 'e') { if (h && h !== 'start') { sel.delete('start'); sel.delete(h) || sel.add(h); } } else pick(h); drawTop(); tools(); return panel(); }
+  if (img) insert(place.id !== undefined ? { id: place.id, extra: 0, param: 0 } : { num: place.num, size: place.size }, { x: p.x >> 4, y: p.y >> 4 });
+});
+function insert(it, cell) {
+  if (isSprite(it) && lv.sprites.length >= 128) return toast('Esta fase já tem 128 sprites.');
+  placeAt(it, limit(cell, upright(it)), upright(it)); edit(() => { (isSprite(it) ? lv.sprites : layer()).push(it); pick(it); });
+}
+
+// ---------- edição ----------
+function edit(fn) {
+  undo.push(structuredClone(lv)); if (undo.length > 200) undo.shift(); redo = []; fn(); dirty = touched = true; refresh();
+}
+function refresh() { if (!lv.objects2) layer2 = false; $('layer').value = +layer2; $('layer').hidden = tab !== 'b' || !lv.objects2; wantRender = true; drawTop(); tools(); fields(); panel(); watch(); keepLater(); pump(); }
+function commit() { if (dirty) { rom.write(lv); dirty = false; } }
+function travel(from, to) {
+  if (!from.length) return; const e = from.pop(); sel.clear();
+  if (e.number !== lv.number) { commit(); to.push(rom.read(e.number)); center = true; } else to.push(lv);
+  lv = e; dirty = true; $('level').value = lv.number; refresh();
+}
+function openLevel(n) {
+  try { commit(); lv = rom.read(n); } catch (e) { $('level').value = lv ? lv.number : 0x105; return toast(tx(e)); }
+  sel.clear(); layer2 = false; pointer = null; center = true; $('level').value = n; refresh(); fill();
+}
+function resize(dx, dy) { const c = [...sel].filter(isBlock), n = c.map(b => { const q = { ...b }; resizeBlock(q, dx, dy); return q.size; }); if (c.some((b, i) => b.size !== n[i])) edit(() => c.forEach((b, i) => b.size = n[i])); }
+function remove() {
+  if (!sel.size) return; if (sel.has('start') || sel.has('middle')) return toast('O início não pode ser apagado, só movido. O ponto médio some quando você apaga o bloco dele.');
+  edit(() => { for (const k of ['sprites', 'objects', 'objects2', 'entrances']) if (lv[k]) lv[k] = lv[k].filter(o => !sel.has(o)); sel.clear(); });
+}
+function removeAll() { if (tab === 's') edit(() => { lv.sprites = []; sel.clear(); }); else edit(() => { const l = layer(); l.splice(0, l.length, ...l.filter(b => b.exit)); sel.clear(); }); }
+function selectAll() { stop(); if (tab === 'e') return; sel = new Set(both()); drawTop(); tools(); }
+// na ordem da fase, para manter quem fica na frente
+const gather = () => [...layer(), ...lv.sprites].filter(o => sel.has(o) && !o.exit).map(o => ({ o: { ...o }, c: cellOf(o, upright(o)) }));
+function copy() { const g = gather(); if (!g.length) return; clip = g; toast('{0} item(ns) copiado(s)', g.length); tools(); }
+function put(list, dx, dy) {
+  const n = list.map(({ o, c }) => ({ o: { ...o }, c: { x: c.x + dx, y: c.y + dy } }));
+  if (n.some(q => { const l = limit(q.c, upright(q.o)); return l.x !== q.c.x || l.y !== q.c.y; })) return toast('O que foi copiado não cabe nesta fase.');
+  if (lv.sprites.length + n.filter(q => isSprite(q.o)).length > 128) return toast('Esta fase já tem 128 sprites.');
+  stop(); edit(() => { sel.clear(); for (const { o, c } of n) { placeAt(o, c, upright(o)); (isSprite(o) ? lv.sprites : layer()).push(o); sel.add(o); } });
+}
+function paste() {        // no canto de cima da parte visível
+  if (!clip || !img) return; const v = $('view'), xs = clip.map(q => q.c.x), ys = clip.map(q => q.c.y), x0 = Math.min(...xs), y0 = Math.min(...ys), top = $('stage').offsetTop, left = $('stage').offsetLeft;
+  const end = limit({ x: 1e6, y: 1e6 }), x = clamp(((v.scrollLeft - left) / zoom / 16 | 0) + 1, 0, Math.max(0, end.x - Math.max(...xs) + x0)), y = clamp(((v.scrollTop - top) / zoom / 16 | 0) + 1, 0, Math.max(0, end.y - Math.max(...ys) + y0)); put(clip, x - x0, y - y0);
+}
+function duplicate() { const g = gather(); if (g.length) put(g, 1, 0); }
+function order(where) { const b = new Set([...sel].filter(isBlock)); if (!b.size) return toast('Escolha um bloco primeiro.'); edit(() => reorder(layer(), b, where)); }
+const parseHex = (s, ...max) => { const p = s.trim().split(/[ ,]+/); return p.length <= max.length && p.every((q, i) => /^[0-9a-f]+$/i.test(q) && parseInt(q, 16) <= max[i]) ? p.map(q => parseInt(q, 16)) : null; };
+async function insertByNumber() {
+  const s = tab === 's', a = await askText(t('Colocar por número'), s ? t('Número do sprite, em hexadecimal (00 a FE)') : t('Número e tamanho do bloco, em hexadecimal (ex.: 14 2F)'), ''); if (a === null || !img) return;
+  const p = s ? parseHex(a, 0xFE) : parseHex(a, 0x3F, 0xFF); if (!p || !s && !p[0] && (p[1] ?? 0x11) < 2) return toast('Esse número não vale.');
+  const v = $('view'); stop(); insert(s ? { id: p[0], extra: 0, param: 0 } : { num: p[0], size: p[1] ?? 0x11 }, { x: (v.scrollLeft + v.clientWidth / 2) / zoom >> 4, y: (v.scrollTop + v.clientHeight / 2) / zoom >> 4 });
+}
+async function changeNumber() {
+  const o = one(); if (!o || !isBlock(o) && !isSprite(o)) return toast('Escolha um só bloco ou sprite primeiro.'); const s = isSprite(o);
+  const a = await askText(t('Trocar o número'), s ? t('Sprite: número, extra (0 a 3) e parâmetro, em hexadecimal') : t('Número e tamanho do bloco, em hexadecimal (ex.: 14 2F)'), s ? [hex(o.id), o.extra, ...(hasParam(o.id) ? [hex(o.param)] : [])].join(' ') : hex(o.num) + ' ' + hex(o.size)); if (a === null) return;
+  const p = s ? parseHex(a, 0xFE, 3, 0xFF) : parseHex(a, 0x3F, 0xFF); if (!p || !s && !p[0] && (p[1] ?? o.size) < 2) return toast('Esse número não vale.');
+  edit(() => { if (s) { o.id = p[0]; o.extra = p[1] ?? o.extra; o.param = p[2] ?? o.param; } else { o.num = p[0]; o.size = p[1] ?? o.size; } });
+}
+
+function tools() {
+  const bar = $('tools'), b = (text, title, fn, id = '') => { const x = el('button', { textContent: text, title, onclick: fn, id }); x.setAttribute('aria-label', title); return x; }, say = text => el('b', { textContent: text });
+  $('undo').disabled = !undo.length; $('redo').disabled = !redo.length; stage.classList.toggle('put', !!place);
+  if (place) return bar.replaceChildren(say(t('Toque na fase para colocar: {0}', label(place))), b(t('Parar'), t('Parar de colocar'), stop));
+  const many = b(t('Vários'), t('Selecionar vários com toques'), () => { multi = !multi; tools(); }, 'many'); many.setAttribute('aria-pressed', multi); const pasteOne = clip ? [b(t('Colar'), t('Colar'), paste)] : [];
+  if (tab === 'e' && !sel.size) return bar.replaceChildren(say(t('Toque numa marca da fase ou da lista. Arraste para mudar o lugar.')));
+  if (!sel.size) return bar.replaceChildren(say(t('Toque num item da fase para mover, ou escolha um da lista para colocar.')), ...pasteOne, many);
+  const o = one(), k = [];
+  if (o && !isBlock(o) && !isSprite(o)) return bar.replaceChildren(say(o.exit ? t('Tela {0}', o.screen) + ' · ' + exitText(o) : markText(o) + ': ' + t('arraste para mudar. O jogo só aceita alguns pontos, então ele encaixa no mais próximo.')), ...(o.exit || o.slot !== undefined ? [b(t('Apagar'), t('Apagar'), remove)] : []));
+  if (o && o.num) { const kind = kindBits(o.num); if (kind !== 1) k.push(b('↔−', t('Mais estreito'), () => resize(-1, 0)), b('↔+', t('Mais largo'), () => resize(1, 0))); if (kind !== 2 && o.num !== 0x21) k.push(b('↕−', t('Mais baixo'), () => resize(0, -1)), b('↕+', t('Mais alto'), () => resize(0, 1))); }
+  k.push(b(t('Duplicar'), t('Duplicar'), duplicate), b(t('Copiar'), t('Copiar'), copy), ...pasteOne, b(t('Apagar'), t('Apagar'), remove), many); bar.replaceChildren(say(o ? label(o) : t('{0} selecionados', sel.size)), ...k);
+}
+const label = it => it.id !== undefined ? spriteName(it.id) : objectName(it.num, it.size);
+function stop() { place = null; tools(); mark(); }
+
+// ---------- listas ----------
+const visible = new Set(), eye = new IntersectionObserver(es => { for (const e of es) e.isIntersecting ? visible.add(e.target) : visible.delete(e.target); pump(); }, { root: $('list') });
+const allBlocks = [], allSprites = [];
+for (let n = 1; n < 0x40; n++) {
+  if (n >= 0x22 && n < 0x2E) continue;                        // não existem no jogo
+  const k = kindBits(n), kinds = { 0x0F: 6, 0x10: 4, 0x12: 10, 0x13: 15 }[n] || (k ? 2 : 1);
+  for (let i = 0; i < kinds; i++) allBlocks.push({ num: n, size: k === 1 ? 0x10 | i : k === 2 ? i << 4 | 1 : n === 0x21 ? 0x0F : 0x11 });
+}
+for (let s = 0x10; s < 0x98; s++) allBlocks.push({ num: 0, size: s });
+for (let i = 0; i < 0xFF; i++) if (NAMES.Sprites[i] !== '(sem uso)') allSprites.push({ id: i, extra: 0, x: 0, y: 0 });
+const bare = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+// combina = o jogo original usa o sprite com este conjunto de gráficos, ou com tantos que eles são comuns a todos
+const fits = id => id >= 0xCC && id < 0xDD || id >= 0xEA || sets[id] && (sets[id].has(lv.header[2] & 15) || sets[id].size >= 7);
+function fill() {
+  if (!lv) return; const isF = tab === 'f', isE = tab === 'e'; $('fields').hidden = !isF; $('marks').hidden = !isE; $('list').hidden = document.querySelector('.find').hidden = isF || isE; $('fitbox').hidden = tab !== 's'; $('layer').hidden = tab !== 'b' || !lv.objects2;
+  document.querySelectorAll('#tabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.t === tab)); if (isF) return fields(); if (isE) return panel();
+  const q = bare($('find').value.trim()), items = (tab === 'b' ? allBlocks : allSprites).filter(it => bare(label(it) + ' ' + hex(it.id ?? (it.num || it.size))).includes(q) && (tab === 'b' || !$('fit').checked || fits(it.id)));
+  eye.disconnect(); visible.clear(); $('list').scrollTop = 0;
+  $('list').replaceChildren(...items.map(it => { const b = el('button', { onclick: () => { place = place === it ? null : it; sel.clear(); mark(); tools(); drawTop(); } }, el('i'), el('span', { textContent: label(it) + ' ' + hex(it.id ?? (it.num || it.size)) })); b.item = it; return b; }));
+  if (!items.length) $('list').append(el('p', { textContent: t('Nada com esse nome.') }));
+  watch(); mark();
+}
+let watched = '';
+function watch() {        // as cores ou os gráficos mudaram: ícones de novo
+  const now = sceneKey(lv) + tab; const changed = now !== watched; watched = now;
+  if (tab !== 'b' && tab !== 's') return;
+  if (changed && tab === 's' && $('fit').checked && $('list').childElementCount) { fill(); return; }
+  for (const b of $('list').querySelectorAll('button')) {
+    const it = b.item, key = it.id !== undefined ? spriteKey(it) : blockKey(it.num, it.size); if (b.key === key) continue;
+    b.key = key; b.job = it.id !== undefined ? ['sprite', plain(), it] : ['icon', plain(), it.num, it.size];
+    if (art.has(key)) paintIcon(b); else { eye.unobserve(b); eye.observe(b); }
+  }
+}
+function paintIcon(b) {
+  const a = art.get(b.key), box = b.firstChild; if (a === undefined) return; eye.unobserve(b); visible.delete(b); b.classList.toggle('none', !a && b.item.id === undefined);
+  if (!a) { box.textContent = b.item.id === undefined ? '–' : hex(b.item.id); b.title = b.item.id === undefined ? t('Não existe neste tileset') : t('Sem desenho próprio'); return; }
+  if (a.empty) { box.textContent = t('invisível'); return; }
+  const c = el('canvas', { width: a.width, height: a.height }); c.getContext('2d').drawImage(a, 0, 0); const k = Math.min(2, 84 / a.width, 46 / a.height); c.style.width = a.width * k + 'px'; c.style.height = a.height * k + 'px'; box.replaceChildren(c); b.title = '';
+}
+function mark() { for (const b of $('list').querySelectorAll('button')) b.setAttribute('aria-pressed', b.item === place); }
+
+// ---------- dados da fase ----------
+const num = (n, f = i => t('Opção {0}', i + 1)) => Array.from({ length: n }, (_, i) => f(i)), names = l => NAMES[l].map(s => t(s));
+const bits = (b, sh, mask) => [() => lv.header[b] >> sh & mask, v => lv.header[b] = lv.header[b] & ~(mask << sh) | v << sh];
+const FIELDS = [[t('Música'), names('Musics'), ...bits(2, 4, 15)], [t('Tempo'), names('Times'), ...bits(3, 6, 3)], [t('Número de telas'), num(32, i => i + 1 + ''), ...bits(0, 0, 31)],
+  [t('Tipo da fase'), num(32, i => i + ' - ' + modeName(i)), () => lv.header[1] & 31, v => { const had = !!lv.objects2; rom.setMode(lv, v); if (modeHasObjects2(v) !== had) rom.setBackground(lv, had ? 0 : 0xFF); }],      // o jogo precisa que os dois combinem
+  [t('Blocos (tileset)'), names('Tilesets'), ...bits(4, 0, 15)], [t('Gráficos dos sprites'), names('SpriteSets'), ...bits(2, 0, 15)],
+  [t('Fundo'), [...names('Backgrounds'), t('Blocos (camada 2 editável)')], () => lv.background === 0xFF ? NAMES.Backgrounds.length : lv.background, v => rom.setBackground(lv, v === NAMES.Backgrounds.length ? 0xFF : v)],
+  [t('Cor de trás'), [...names('BackColors'), ...num(8, i => t('Cor {0}', i + 8))], ...bits(5, 4, 15)], [t('Cores do fundo'), names('BackPalettes'), ...bits(0, 5, 7)], [t('Cores dos blocos'), num(8), ...bits(3, 0, 7)], [t('Cores dos sprites'), num(8), ...bits(3, 3, 7)],
+  [t('Camada 3'), names('Layer3'), () => lv.main[1] >> 6, v => lv.main[1] = lv.main[1] & 63 | v << 6], [t('Rolagem vertical'), num(8), ...bits(1, 5, 7)], [t('Rolagem do fundo'), num(16), () => lv.main[0] >> 4, v => lv.main[0] = lv.main[0] & 15 | v << 4],
+  [t('Memória de itens'), num(3), ...bits(4, 6, 3)], [t('Memória de sprites'), num(0x13), () => lv.spriteHeader & 63, v => lv.spriteHeader = lv.spriteHeader & 0xC0 | v], [t('Sprites boiam na água'), [t('Não'), t('Sim')], () => lv.spriteHeader >> 7, v => lv.spriteHeader = lv.spriteHeader & 0x7F | v << 7]];
+const boxes = FIELDS.map((f, i) => {
+  const s = el('select', { id: 'campo' + i }); f[1].forEach((text, v) => s.append(new Option(text, v)));
+  s.onchange = () => { const v = +s.value; if (v !== f[2]()) edit(() => f[3](v)); };
+  $('fields').append(el('label', { textContent: f[0] }, s)); return s;
+});
+$('fields').append(el('p', { textContent: t('Para pôr blocos na camada 2, escolha em Fundo: Blocos (camada 2 editável). Depois troque a camada na aba Blocos. Esses blocos começam sem colisão; para mudar, use Tipo da fase.') }));
+function fields() {
+  if (lv) FIELDS.forEach((f, i) => { const s = boxes[i], v = f[2](); [...s.options].filter(o => o.extra).forEach(o => o.remove()); if (!f[1][v]) { const o = new Option(t('Valor {0}', v), v); o.extra = true; s.append(o); } s.value = v; });
+}
+
+// ---------- entradas e saídas ----------
+let levelNames = [];
+// fase para onde a marca leva; -1 se não leva a nenhuma
+function destination(m) {
+  if (m === 'middle') return lv.midwayLevel ? lv.midwayLevel & 0x1FF : lv.number; if (!m.exit) return -1;
+  const n = lv.number & 0x100 | m.dest; return !(m.flags & 2) ? n : lv.entrances.some(e => e.slot === n) ? lv.number : rom.entranceLevel(n);
+}
+const screenInView = () => { const v = $('view'), at = upright() ? v.scrollTop + v.clientHeight / 2 : v.scrollLeft + v.clientWidth / 2; return clamp(at / zoom / 256 | 0, 0, img.screens - 1); };
+function addExit() {
+  if (!img) return; const exits = lv.objects.filter(b => b.exit), last = exits[exits.length - 1], used = exits.map(b => b.screen); let s = screenInView(); if (used.includes(s)) s = num(img.screens, i => i).find(i => !used.includes(i)) ?? -1;
+  if (s < 0) return toast('Todas as telas desta fase já têm uma saída.');
+  const b = { exit: true, screen: s, flags: last ? last.flags : 0, dest: last ? last.dest : lv.number & 255 }; edit(() => { lv.objects.push(b); pick(b); });
+}
+function addEntrance() {
+  if (!img) return; const slot = rom.freeEntrance(lv); if (slot < 0) return toast('Não há mais números livres de entrada secundária.');
+  const e = { slot, data: new Uint8Array(4) }, p = rom.mainSpot(lv), s = screenInView() * 256; if (upright()) p.y = s + (p.y & 255); else p.x = s + (p.x & 255);
+  edit(() => { rom.moveEntrance(lv, e, p); e.data[1] = lv.main[2]; lv.entrances.push(e); lv.entrances.sort((a, b) => a.slot - b.slot); pick(e); });
+}
+function setDest(m, text) {
+  const p = parseHex(text, 0x1FF), n = p && p[0]; if (n === null) { toast('Esse número não vale.'); return panel(); }
+  if (m === 'middle') return edit(() => lv.midwayLevel = n === lv.number ? 0 : n);
+  if ((n & 0x100) !== (lv.number & 0x100)) { toast('O jogo só liga fases da mesma metade: desta fase, use números de {0} a {1}.', hex(lv.number & 0x100, 3), hex(lv.number & 0x100 | 255, 3)); return panel(); }
+  if (m.dest !== (n & 255)) edit(() => m.dest = n & 255);
+}
+function panel() {
+  if (tab !== 'e' || !lv) return; const m = one(), focus = document.activeElement && document.activeElement.id, scroll = $('marks').scrollTop, btn = (text, onclick, props = {}) => el('button', { textContent: text, onclick, ...props });
+  const pickBox = (id, text, options, value, set) => { const s = el('select', { id }); options.forEach((o, v) => s.append(new Option(o, v))); s.value = value; s.onchange = () => set(+s.value); return el('label', { textContent: text }, s); };
+  const out = [el('div', { className: 'row' }, btn(t('+ Saída'), addExit), btn(t('+ Entrada secundária'), addEntrance))];
+  for (const q of marks().reverse()) {
+    const x = btn(q === 'start' ? t('Início da fase (vindo do mapa)') : q.exit ? t('Tela {0}', q.screen) + ' · ' + exitText(q) : q === 'middle' ? markText(q) : t('Entrada secundária {0}', hex(q.slot, 3)), () => { pick(q); drawTop(); tools(); panel(); }, { className: 'item' }); x.setAttribute('aria-pressed', q === m); out.push(x);
+    if (q !== m) continue;
+    if (q === 'start' || q.slot !== undefined) out.push(pickBox('animbox', t('Como Mario chega'), names('Animations'), Math.min(7, q === 'start' ? lv.main[1] >> 3 & 7 : q.data[3]), v => edit(() => { if (q === 'start') lv.main[1] = lv.main[1] & ~0x38 | v << 3; else q.data[3] = v; })));
+    if (q.exit) out.push(pickBox('screenbox', t('Tela onde fica a saída'), num(32, i => t('Tela {0}', i)), q.screen, v => edit(() => q.screen = v)),
+      pickBox('kindbox', t('Leva para'), [t('Uma fase (pelo início dela)'), t('Uma entrada secundária')], q.flags >> 1 & 1, v => edit(() => lv.objects.forEach(b => { if (b.exit) b.flags = b.flags & ~2 | v << 1; }))));       // o jogo usa o tipo da última saída para todas
+    const to = destination(q); if (to < 0) continue;
+    const i = el('input', { id: 'destbox', value: hex(q.exit ? lv.number & 0x100 | q.dest : to, 3), maxLength: 3, autocomplete: 'off' }); i.onchange = () => setDest(q, i.value);
+    out.push(el('label', { textContent: q.exit ? t('Número (hex)') : t('Recomeça na fase (hex)') }, i), el('p', { textContent: t('Fase {0}', hex(to, 3)) + '  ' + (levelNames[to] || '') }), btn(t('Abrir o destino'), () => openLevel(to)));
+  }
+  out.push(el('p', { textContent: t('A saída vale para todos os canos e portas da tela dela.') })); $('marks').replaceChildren(...out); $('marks').scrollTop = scroll; if (/box$/.test(focus || '') && $(focus)) $(focus).focus();
+}
+
+// ---------- abrir, guardar e salvar ----------
+const crc = b => { let c = -1; for (let i = 0; i < b.length; i++) { c ^= b[i]; for (let k = 0; k < 8; k++) c = c >>> 1 ^ (c & 1 ? 0xEDB88320 : 0); } return ~c >>> 0; };
+function zip(file, data) {
+  const n = new TextEncoder().encode(file), h = (sig, extra, size) => { const v = new DataView(new ArrayBuffer(size)); v.setUint32(0, sig, true); let o = 4; if (extra) { v.setUint16(o, 20, true); o += 2; } v.setUint16(o, 20, true); v.setUint16(o + 2, 0x800, true); v.setUint16(o + 8, 0x21, true); v.setUint32(o + 10, sum, true); v.setUint32(o + 14, data.length, true); v.setUint32(o + 18, data.length, true); v.setUint16(o + 22, n.length, true); return v; }, sum = crc(data);
+  const local = h(0x04034B50, false, 30), dir = h(0x02014B50, true, 46), end = new DataView(new ArrayBuffer(22));
+  end.setUint32(0, 0x06054B50, true); end.setUint16(8, 1, true); end.setUint16(10, 1, true); end.setUint32(12, 46 + n.length, true); end.setUint32(16, 30 + n.length + data.length, true);
+  return new Blob([local, n, data, dir, n, end], { type: 'application/zip' });
+}
+async function unzip(b) {
+  const v = new DataView(b.buffer, b.byteOffset, b.length); let e = b.length - 22; while (e >= 0 && v.getUint32(e, true) !== 0x06054B50) e--;
+  if (e < 0) throw new Error(t('Este arquivo .zip está quebrado.'));
+  for (let p = v.getUint32(e + 16, true), i = v.getUint16(e + 10, true); i > 0; i--) {
+    const how = v.getUint16(p + 10, true), size = v.getUint32(p + 20, true), n = v.getUint16(p + 28, true), file = new TextDecoder().decode(b.subarray(p + 46, p + 46 + n)), at = v.getUint32(p + 42, true);
+    if (/\.gba$/i.test(file)) {
+      const from = at + 30 + v.getUint16(at + 26, true) + v.getUint16(at + 28, true), raw = b.slice(from, from + size);
+      return { name: file.split('/').pop(), data: how ? new Uint8Array(await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer()) : raw };
+    }
+    p += 46 + n + v.getUint16(p + 30, true) + v.getUint16(p + 32, true);
+  }
+  throw new Error(t('Não há um arquivo .gba dentro deste .zip.'));
+}
+const store = (mode, fn) => new Promise((ok, no) => { const o = indexedDB.open('sma2-editor', 1); o.onupgradeneeded = () => o.result.createObjectStore('d'); o.onerror = () => no(o.error); o.onsuccess = () => { const t = o.result.transaction('d', mode), q = fn(t.objectStore('d')); t.oncomplete = () => { o.result.close(); ok(q.result); }; t.onerror = t.onabort = () => no(t.error); }; });
+let timer, warned = false;
+function keepLater() { clearTimeout(timer); timer = setTimeout(keep, 1500); }
+async function keep(force) {        // cópia de segurança neste navegador, para não perder o trabalho se a aba fechar
+  clearTimeout(timer); if (!rom || !touched && !force) return true;
+  try { commit(); await store('readwrite', s => s.put({ name, data: rom.data, level: lv.number }, 'rom')); return true; } catch (e) { if (!warned) toast('Este navegador não guarda cópia automática. Use Salvar ROM antes de sair.'); warned = true; return false; }
+}
+document.addEventListener('visibilitychange', () => document.hidden && keep());
+let toastTimer; function toast(text, ...a) { $('toast').textContent = t(text, ...a); $('toast').hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => $('toast').hidden = true, 6000); }
+
+function fillLevels() {
+  levelNames = rom.levelNames().map(n => n && n.replace(/ \(sala\)$/, ' ' + t('(sala)'))); const n = levelNames, opt = i => new Option(hex(i, 3) + (n[i] ? '  ' + n[i] : ''), i), all = [...n.keys()], room = s => s && s.endsWith(' ' + t('(sala)'));
+  $('level').replaceChildren(...[[t('Fases'), all.filter(i => n[i] && !room(n[i]))], [t('Salas das fases'), all.filter(i => room(n[i]))], [t('Outras'), all.filter(i => !n[i])]].map(([text, l]) => { const g = el('optgroup', { label: text }); g.append(...l.map(opt)); return g; }));
+}
+async function open(data, file, level = 0x105) {
+  const r = new RomFile(data); rom = r; name = file; lv = img = place = null; sel.clear(); undo = []; redo = []; dirty = touched = false; art.clear(); fillLevels();
+  sets = {}; for (let i = 0; i < LEVELS; i++) try { const q = rom.read(i); for (const s of q.sprites) (sets[s.id] ||= new Set()).add(q.header[2] & 15); } catch (e) { }
+  $('start').hidden = true; $('app').hidden = false; $('wait').hidden = false; const h = $('view').clientHeight; zoom = h > 800 ? 2 : h > 560 ? 1.5 : 1;
+  startWorker(); busy = true; openLevel(level);
+  try { await ask('open', rom.data); } catch (e) { $('app').hidden = true; $('start').hidden = false; lv = rom = null; throw e; } finally { busy = false; }
+  pump();
+}
+async function load(fn) { $('msg').textContent = t('Abrindo…'); try { await fn(); $('msg').textContent = ''; } catch (e) { $('msg').textContent = t('Não deu para abrir: {0}', tx(e)); } }
+async function openFile(f) { await load(async () => { let data = new Uint8Array(await f.arrayBuffer()), n = f.name; if (data[0] === 0x50 && data[1] === 0x4B) ({ name: n, data } = await unzip(data)); await open(data, n); }); }
+$('file').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) openFile(f); };
+addEventListener('dragover', e => e.preventDefault()); addEventListener('drop', e => { e.preventDefault(); const f = e.dataTransfer.files[0]; if (f && !rom) openFile(f); });
+const resume = () => load(async () => { const d = await store('readonly', s => s.get('rom')); await open(d.data, d.name, d.level); });
+$('resume').onclick = resume; store('readonly', s => s.count('rom')).then(n => { $('resume').hidden = !n; }, () => { });
+
+const embedded = !!(self.claude && claude.use), saver = embedded ? claude.use('downloads') : null;
+// baixa um arquivo; dentro do Claude, que só aceita alguns tipos, vai num .zip
+async function saveFile(file, data) {
+  if (!embedded) { const a = el('a', { href: URL.createObjectURL(new Blob([data])), download: file }); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); return toast('Salvo nos downloads: {0}', file); }
+  $('save').disabled = true;
+  try {
+    const d = await saver, z = file.replace(/\.[^.]*$/, '.zip'); if (!d) throw { code: 'unavailable' };
+    await d.save({ filename: z, data: zip(file, data) }); toast('Salvo em {0}. Os emuladores abrem o .zip direto.', z);
+  } catch (e) { toast(e.code === 'declined' ? 'Não salvei: você cancelou.' : e.code === 'rate_limited' ? 'Já há um pedido de salvar aberto. Tente de novo em instantes.' : 'Aqui não dá para salvar arquivos. Abra esta página no navegador e use Continuar ou abra a ROM de novo.'); }
+  $('save').disabled = false;
+}
+const romName = () => name.replace(/\.[^.]*$/, '').replace(/ (editada|edited)$/, '') + ' ' + t('editada');
+// executa e mostra o motivo se falhar, sem mudar nada
+const attempt = async fn => { try { await fn(); } catch (e) { toast(tx(e)); } };
+const save = () => attempt(() => { commit(); keep(); return saveFile(romName() + '.gba', rom.data); });
+const chooseFile = accept => new Promise(ok => { const i = el('input', { type: 'file', accept }); i.onchange = async () => ok(i.files[0] ? new Uint8Array(await i.files[0].arrayBuffer()) : null); i.oncancel = () => ok(null); i.click(); });
+const asRom = async d => d[0] === 0x50 && d[1] === 0x4B ? (await unzip(d)).data : d;
+
+// ---------- menu: as outras funções do Lunar Magic ----------
+const levelFile = end => 'SMA2 ' + hex(lv.number, 3) + end;
+function askText(title, text, value) {
+  const d = $('ask'), i = d.querySelector('input'); d.querySelector('h2').textContent = title; d.querySelector('label p').textContent = text; i.value = value; d.returnValue = ''; d.showModal(); i.select();
+  return new Promise(ok => d.addEventListener('close', () => ok(d.returnValue === 'ok' ? i.value : null), { once: true }));
+}
+$('ask').querySelector('input').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); $('ask').close('ok'); } };
+function check() {
+  if (!img) return; const [first, ...rest] = checkLevel(rom, lv, img, fits, spriteName).map(a => t(...a)), close = el('button', { textContent: t('Fechar'), onclick: () => $('info').close() });
+  $('info').replaceChildren(el('h2', { textContent: t('Conferir fase {0}', hex(lv.number, 3)) }), el('p', { textContent: first }), el('ul', {}, ...rest.map(s => el('li', { textContent: s }))), el('div', { className: 'end' }, close)); $('info').showModal();
+}
+async function rename() {
+  const old = rom.mapName(lv.number); if (!old) return toast('Esta fase não tem nome no mapa.');
+  const now = await askText(t('Nome da fase no mapa'), t("Até 19 letras: A a Z, 1 a 7 e ! . - , ? # '"), old); if (now === null || now === old) return;
+  rom.setMapName(lv.number, now); touched = true; keepLater(); fillLevels(); $('level').value = lv.number;
+}
+async function importLevel() { const d = await chooseFile('.sma2,application/octet-stream'); if (d) { const n = loadLevel(d, lv); edit(() => { lv = n; sel.clear(); }); } }
+async function exportImage() {
+  if (!img) return; const c = el('canvas', { width: img.width, height: img.height }), g = c.getContext('2d'); g.drawImage(img.canvas, 0, 0); g.font = FONT; g.textAlign = 'center'; g.textBaseline = 'middle'; if (view.sprites) drawSprites(g);
+  await saveFile(levelFile('.png'), new Uint8Array(await (await new Promise(ok => c.toBlob(ok))).arrayBuffer()));
+}
+async function createIps() { commit(); toast('Escolha a ROM original, para comparar. O patch guarda só as suas mudanças, sem o jogo dentro.'); const d = await chooseFile('.gba,.zip,application/octet-stream,application/zip'); if (d) await saveFile(romName() + '.ips', makeIps(new RomFile(await asRom(d)).data, rom.data)); }
+async function patchIps() { const d = await chooseFile('.ips,application/octet-stream'); if (!d) return; commit(); const now = applyIps(rom.data, d); new RomFile(now); await open(now, name, lv.number); touched = true; keepLater(); toast('Patch aplicado. Salve a ROM para levar a mudança.'); }
+function messages() {
+  const d = $('msgs'), s = d.querySelector('select'), box = d.querySelector('textarea'); let at = 0, old; const list = [];
+  for (let i = 0; i < 36; i++) for (const alt of [false, true]) { const m = rom.message(i, alt); if (m !== null) list.push([i, alt]); }
+  s.replaceChildren(...list.map(([i, alt], k) => new Option(String(i + 1).padStart(2, '0') + (alt ? 'b ' : '  ') + (rom.message(i, alt).split('\n').map(l => l.trim()).find(l => l) || t('(vazia)')), k)));
+  const show = k => { at = k; s.value = k; box.value = old = rom.message(...list[k]).split('\n').map(l => l.trimEnd()).join('\n').trimEnd(); };
+  const apply = () => { if (box.value === old) return true; try { rom.setMessage(...list[at], box.value); old = box.value; touched = true; keepLater(); return true; } catch (e) { alertIn(tx(e)); return false; } };
+  const alertIn = text => { d.querySelector('p').textContent = text; }; const hint = t('Até 8 linhas de 24 letras. Itens com b são a segunda versão da mesma mensagem.');
+  s.onchange = () => { if (apply()) { alertIn(hint); show(+s.value); } else s.value = at; };
+  $('msgok').onclick = () => { if (apply()) alertIn(t('Mensagem guardada. Salve a ROM para levar a mudança.')); }; $('msgclose').onclick = () => d.close(); alertIn(hint); show(0); d.showModal();
+}
+function menu() {
+  const d = $('menu'), go = fn => () => { d.close(); attempt(fn); }, grid = (title, ...k) => [el('h3', { textContent: title }), el('div', { className: 'grid' }, ...k)], b = (text, fn) => el('button', { textContent: text, onclick: go(fn) });
+  const box = (key, text) => { const c = el('input', { type: 'checkbox', checked: view[key] }); c.onchange = () => { view[key] = c.checked; drawTop(); if (key[0] === 'l') { wantRender = true; pump(); } }; return el('label', {}, c, text); };
+  d.replaceChildren(el('div', { className: 'end', style: 'margin:0' }, el('button', { textContent: t('Fechar'), onclick: () => d.close() })),
+    ...grid(t('Editar'), b(t('Selecionar tudo'), selectAll), b(t('Recortar'), () => { copy(); remove(); }), b(t('Copiar'), copy), b(t('Colar'), paste), b(t('Colocar por número'), insertByNumber), b(t('Trocar o número'), changeNumber),
+      b(t('Trazer para a frente'), () => order(2)), b(t('Avançar'), () => order(1)), b(t('Recuar'), () => order(-1)), b(t('Enviar para trás'), () => order(-2)), b(tab === 's' ? t('Apagar todos os sprites') : t('Apagar todos os blocos'), removeAll)),
+    ...grid(t('Exibir'), box('grid', t('Grade')), box('sprites', t('Sprites')), box('codes', t('Números dos sprites')), box('marks', t('Entradas e saídas')), box('l1', t('Camada 1')), box('l2', t('Camada 2 / fundo')), box('screen', t('Tela do jogo'))),
+    ...grid(t('Fase'), b(t('Conferir fase'), check), b(t('Nome da fase no mapa'), rename), b(t('Exportar fase'), () => saveFile(levelFile('.sma2'), saveLevel(lv))), b(t('Importar fase'), importLevel), b(t('Salvar a imagem da fase'), exportImage)),
+    ...grid(t('ROM'), b(t('Mensagens do jogo'), messages), b(t('Criar patch IPS'), createIps), b(t('Aplicar patch IPS'), patchIps)),
+    el('h3', { textContent: t('Idioma') + (t('Idioma') === 'Language' ? '' : ' (Language)') }), langBox()); d.showModal();
+}
+$('more').onclick = menu;
+function langBox(s = el('select')) {
+  s.setAttribute('aria-label', t('Idioma')); s.replaceChildren(new Option(t('Automático (o do navegador)'), ''), ...TEXTS.codes.map((c, i) => new Option(TEXTS.names[i], c))); s.value = chosenLang;
+  s.onchange = async () => {        // guarda o trabalho e recarrega a página no idioma novo
+    if (rom && !await keep(true)) { s.value = chosenLang; return; }
+    try { localStorage.setItem('idioma', s.value); if (rom) sessionStorage.setItem('retomar', '1'); } catch (e) { s.value = chosenLang; return toast('Este navegador não deixa guardar o idioma.'); }
+    location.reload();
+  }; return s;
+}
+langBox(document.querySelector('.lang'));
+
+// ---------- teste: EmulatorJS (núcleo mGBA) num quadro próprio. O emulador vem da internet; a ROM não sai do aparelho. ----------
+const EMULATOR = 'https://cdn.emulatorjs.org/4.2.3/data/';
+function play() {
+  try { commit(); self.testFile = rom.testRom(lv.number); } catch (e) { return toast(tx(e)); }
+  keep(); stop(); self.testFailed = () => { closeGame(); toast('O emulador não carregou. O teste precisa de internet.'); };
+  const f = el('iframe', { title: t('Emulador'), allow: 'autoplay; fullscreen; gamepad' });
+  f.srcdoc = `<!DOCTYPE html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body,#game{margin:0;width:100%;height:100%;background:#000;overflow:hidden}</style><div id="game"></div><script>
+// aberta do disco, a página não pode ler controles USB e o emulador quebraria
+try{navigator.getGamepads()}catch(e){navigator.getGamepads=()=>[]}
+EJS_player='#game';EJS_core='mgba';EJS_gameUrl=new File([parent.testFile],'teste.gba');EJS_gameName='teste-sma2';EJS_pathtodata='${EMULATOR}';EJS_startOnLoaded=true;EJS_language='${lang}';EJS_volume=0.5;EJS_Buttons={saveState:false,loadState:false,quickSave:false,quickLoad:false,saveSavFiles:false,loadSavFiles:false,cheat:false,cacheManager:false,contextMenu:false,exitEmulation:false,screenRecord:false,screenshot:false,netplay:false};<\/script><script src="${EMULATOR}loader.js" onerror="parent.testFailed()"><\/script>`;
+  f.onload = () => f.contentWindow.focus();
+  $('gametext').textContent = $('level').selectedOptions[0].text + (matchMedia('(pointer:coarse)').matches ? '' : '. ' + t('Setas andam, Z pula, X corre, Enter pausa.'));
+  $('game').append(f); $('game').hidden = false; $('app').inert = true;
+}
+function closeGame() { const f = $('game').querySelector('iframe'); if (f) f.remove(); self.testFile = null; $('game').hidden = true; $('app').inert = false; $('play').focus(); }
+$('play').onclick = play; $('stopgame').onclick = closeGame;
+$('save').onclick = save; $('undo').onclick = () => travel(undo, redo); $('redo').onclick = () => travel(redo, undo); $('in').onclick = () => zoomBy(1); $('out').onclick = () => zoomBy(-1);
+$('level').onchange = e => { stop(); openLevel(+e.target.value); }; $('find').oninput = fill; $('layer').onchange = e => { layer2 = e.target.value === '1'; sel.clear(); drawTop(); tools(); }; $('fit').onchange = fill;
+document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => { tab = b.dataset.t; multi = false; if (tab === 'e' || [...sel].some(o => !isBlock(o) && !isSprite(o))) sel.clear(); stop(); fill(); drawTop(); });
+addEventListener('keydown', e => {
+  if (!lv || !$('game').hidden || document.querySelector('dialog[open]')) return; const k = e.key.toLowerCase(), ctrl = e.ctrlKey || e.metaKey, typing = /INPUT|SELECT|TEXTAREA/.test(e.target.tagName) && e.target.type !== 'checkbox';
+  const o = one(), far = o && o.exit ? 16 : 1, arrows = { arrowleft: [-far, 0], arrowright: [far, 0], arrowup: [0, -far], arrowdown: [0, far] }[k];
+  const ctrls = { s: save, z: () => e.shiftKey ? travel(redo, undo) : travel(undo, redo), y: () => travel(redo, undo), a: selectAll, c: copy, x: () => { copy(); remove(); }, v: paste, delete: removeAll };
+  const keys = { delete: remove, backspace: remove, escape: () => { sel.clear(); stop(); drawTop(); panel(); }, insert: insertByNumber, '=': () => order(1), '+': () => order(2), '-': () => order(-1), _: () => order(-2), pageup: () => openLevel((lv.number + LEVELS - 1) % LEVELS), pagedown: () => openLevel((lv.number + 1) % LEVELS) };
+  const fn = typing ? ctrl && k === 's' && save : ctrl ? ctrls[k] : arrows ? sel.size && (() => e.shiftKey ? resize(...arrows) : moveSel(...arrows)) : keys[k];
+  if (fn) { e.preventDefault(); attempt(fn); }
+});
+try { if (sessionStorage.getItem('retomar')) { sessionStorage.removeItem('retomar'); resume(); } } catch (e) { }
+const hot = self.claude && claude.hot; if (hot) { hot.snapshot(() => ({ open: !!rom })); hot.ready(d => d && d.open && resume()); }
+}
+</script></body></html>

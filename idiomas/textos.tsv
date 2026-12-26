@@ -1,0 +1,714 @@
+pt-BR	en-US	es-ES
+Português (Brasil)	English (US)	Español
+Abra a ROM do Super Mario Advance 2 (USA) em Arquivo > Abrir	Open the Super Mario Advance 2 (USA) ROM in File > Open	Abre la ROM de Super Mario Advance 2 (USA) en Archivo > Abrir
+Saída: entrada {0}	Exit: entrance {0}	Salida: entrada {0}
+Saída: fase {0}	Exit: level {0}	Salida: nivel {0}
+Entrada {0}	Entrance {0}	Entrada {0}
+Ponto médio	Midway point	Punto medio
+Início	Start	Inicio
+Bloco especial {0}: 	Special block {0}: 	Bloque especial {0}: 
+Bloco {0}: 	Block {0}: 	Bloque {0}: 
+Sprite {0}: 	Sprite {0}: 	Sprite {0}: 
+Clique na fase para colocar: {0}   (Esc para parar)	Click the level to place: {0}   (Esc to stop)	Haz clic en el nivel para colocar: {0}   (Esc para parar)
+Esta não é a ROM do Super Mario Advance 2 versão USA (código AA2E).	This is not the USA version of the Super Mario Advance 2 ROM (code AA2E).	Esta no es la ROM de Super Mario Advance 2 versión USA (código AA2E).
+As tabelas de fases desta ROM não estão no lugar esperado.	The level tables of this ROM are not where they should be.	Las tablas de niveles de esta ROM no están en el lugar esperado.
+Ponteiro de fase inválido.	Invalid level pointer.	Puntero de nivel no válido.
+Dados da fase corrompidos (sem marca de fim).	Damaged level data (no end marker).	Datos del nivel dañados (sin marca de fin).
+A mensagem tem {0} linhas. O máximo é 8.	The message has {0} lines. The maximum is 8.	El mensaje tiene {0} líneas. El máximo es 8.
+O jogo não tem a letra {0} (linha {1}).	The game does not have the character {0} (line {1}).	El juego no tiene la letra {0} (línea {1}).
+A linha {0} tem {1} letras. O máximo é 24.	Line {0} has {1} characters. The maximum is 24.	La línea {0} tiene {1} letras. El máximo es 24.
+Esta fase não tem nome no mapa.	This level has no name on the map.	Este nivel no tiene nombre en el mapa.
+O nome precisa ter de 1 a 19 letras.	The name must have 1 to 19 characters.	El nombre debe tener de 1 a 19 letras.
+O mapa não tem a letra {0}. Use A a Z, 1 a 7 e ! . - , ? # '	The map does not have the character {0}. Use A to Z, 1 to 7 and ! . - , ? # '	El mapa no tiene la letra {0}. Usa A a Z, 1 a 7 y ! . - , ? # '
+(sala)	(room)	(sala)
+Não há mais espaço na ROM.	There is no space left in the ROM.	No queda espacio en la ROM.
+O jogo não chegou à tela de título.	The game did not reach the title screen.	El juego no llegó a la pantalla de título.
+A fase ficou grande demais.	The level is too big.	El nivel quedó demasiado grande.
+O jogo travou ao montar esta fase.	The game froze while building this level.	El juego se colgó al montar este nivel.
+O jogo travou ao preparar os sprites.	The game froze while preparing the sprites.	El juego se colgó al preparar los sprites.
+Só os que combinam com os gráficos desta fase	Only those that match this level's graphics	Solo los que combinan con los gráficos de este nivel
+Clique num bloco e depois clique na fase para colocar.	Click a block, then click the level to place it.	Haz clic en un bloque y luego en el nivel para colocarlo.
+Selecionar	Select	Seleccionar
++ Colocar	+ Place	+ Colocar
+Como Mario chega	How Mario arrives	Cómo llega Mario
+Tela onde fica a saída	Screen of the exit	Pantalla de la salida
+Leva para	Leads to	Lleva a
+Número (hex)	Number (hex)	Número (hex)
+Abrir o destino	Open destination	Abrir el destino
+Pronto	Ready	Listo
+&Arquivo	&File	&Archivo
+&Abrir ROM...	&Open ROM...	&Abrir ROM...
+ROM de GBA	GBA ROM	ROM de GBA
+Todos	All	Todos
+&Salvar	&Save	&Guardar
+Salvar &como...	Save &as...	Guardar &como...
+&Testar esta fase	&Test this level	&Probar este nivel
+Salvar e testar o &jogo desde o início	Save and test the &game from the start	Guardar y probar el &juego desde el inicio
+Escolher &emulador...	Choose &emulator...	Elegir &emulador...
+E&xportar fase...	E&xport level...	E&xportar nivel...
+&Importar fase...	&Import level...	&Importar nivel...
+Salvar a &imagem da fase...	Save level i&mage...	Guardar la i&magen del nivel...
+Criar &patch IPS...	Create IPS &patch...	Crear parc&he IPS...
+Aplicar pa&tch IPS...	App&ly IPS patch...	Ap&licar parche IPS...
+Sai&r	&Quit	&Salir
+&Editar	&Edit	&Editar
+&Desfazer	&Undo	&Deshacer
+&Refazer	&Redo	&Rehacer
+Recor&tar	Cu&t	Cor&tar
+&Copiar	&Copy	&Copiar
+C&olar	&Paste	&Pegar
+&Apagar	&Delete	&Borrar
+Apagar t&udo	Delete a&ll	Borrar t&odo
+Selecionar &tudo	Select &all	&Seleccionar todo
+Colocar por &número...	Insert by &number...	Colocar por &número...
+Trazer para a &frente	Bring to &front	Traer al &frente
+A&vançar	Bring for&ward	A&vanzar
+Rec&uar	Send bac&kward	Retroced&er
+Enviar para &trás	Send to &back	Enviar al fo&ndo
+E&xibir	&View	&Ver
+&Grade	&Grid	&Cuadrícula
+&Sprites	&Sprites	&Sprites
+&Entradas e saídas	&Entrances and exits	&Entradas y salidas
+Camada &1	Layer &1	Capa &1
+Camada &2 / fundo	Layer &2 / background	Capa &2 / fondo
+&Tela do jogo	Game s&creen	&Pantalla del juego
+&Números dos sprites	Sprite &numbers	&Números de los sprites
+&Aumentar zoom	Zoom &in	&Aumentar zoom
+&Diminuir zoom	Zoom &out	&Reducir zoom
+&Ferramentas	&Tools	&Herramientas
+&Mensagens do jogo...	Game &messages...	&Mensajes del juego...
+&Conferir fase	&Check level	&Revisar nivel
+&Nome da fase no mapa...	Level &name on the map...	&Nombre del nivel en el mapa...
+&Opções	&Options	&Opciones
+&Idioma	&Language	&Idioma
+Automático (o do Windows)	Automatic (Windows language)	Automático (el de Windows)
+Aj&uda	&Help	A&yuda
+&Controles	&Controls	&Controles
+COLOCAR: clique num bloco ou sprite na lista da esquerda e depois clique na fase.\nCada clique coloca mais um. Esc volta para o modo Selecionar.\nO botão direito coloca o item da lista em qualquer modo.\n\nSELECIONAR: clique e arraste para mover. Ctrl + clique soma à seleção.\nArrastar no vazio seleciona uma área. O quadrado branco no canto muda o tamanho.\n\nSetas: mover    Shift + setas: mudar tamanho    Delete: apagar    = e -: avançar e recuar\nPage Up / Page Down: fase anterior / seguinte\nRoda: rolar    Shift + roda: rolar para o lado    Ctrl + roda: zoom\n\nA aba da esquerda decide o que você edita: blocos, sprites, dados da fase ou entradas e saídas.\nF5 abre o emulador direto nesta fase, sem salvar a ROM.	PLACE: click a block or sprite in the list on the left, then click the level.\nEach click places one more. Esc goes back to Select mode.\nThe right button places the item from the list in any mode.\n\nSELECT: click and drag to move. Ctrl + click adds to the selection.\nDrag over an empty spot to select an area. The white square in the corner changes the size.\n\nArrows: move    Shift + arrows: change size    Delete: delete    = and -: forward and backward\nPage Up / Page Down: previous / next level\nWheel: scroll    Shift + wheel: scroll sideways    Ctrl + wheel: zoom\n\nThe tab on the left decides what you edit: blocks, sprites, level data or entrances and exits.\nF5 opens the emulator right in this level, without saving the ROM.	COLOCAR: haz clic en un bloque o sprite de la lista de la izquierda y luego en el nivel.\nCada clic coloca uno más. Esc vuelve al modo Seleccionar.\nEl botón derecho coloca el elemento de la lista en cualquier modo.\n\nSELECCIONAR: haz clic y arrastra para mover. Ctrl + clic suma a la selección.\nArrastra en un lugar vacío para seleccionar un área. El cuadrado blanco de la esquina cambia el tamaño.\n\nFlechas: mover    Shift + flechas: cambiar tamaño    Supr: borrar    = y -: avanzar y retroceder\nRe Pág / Av Pág: nivel anterior / siguiente\nRueda: desplazar    Shift + rueda: desplazar de lado    Ctrl + rueda: zoom\n\nLa pestaña de la izquierda decide qué editas: bloques, sprites, datos del nivel o entradas y salidas.\nF5 abre el emulador directamente en este nivel, sin guardar la ROM.
+Controles	Controls	Controles
+Fase:	Level:	Nivel:
+Digite uma fase de 000 a 1FF.	Type a level from 000 to 1FF.	Escribe un nivel de 000 a 1FF.
+Ir	Go	Ir
+Desfazer	Undo	Deshacer
+Refazer	Redo	Rehacer
+Zoom −	Zoom −	Zoom −
+Zoom +	Zoom +	Zoom +
+Salvar	Save	Guardar
+▶ Testar fase (F5)	▶ Test level (F5)	▶ Probar nivel (F5)
+Camada 1 (principal)	Layer 1 (main)	Capa 1 (principal)
+Camada 2 (blocos de trás)	Layer 2 (back blocks)	Capa 2 (bloques de atrás)
+Blocos	Blocks	Bloques
+Procurar bloco (nome ou número):	Search block (name or number):	Buscar bloque (nombre o número):
+Sprites	Sprites	Sprites
+Procurar sprite (nome ou número):	Search sprite (name or number):	Buscar sprite (nombre o número):
+Fase	Level	Nivel
+Entradas e saídas	Entrances and exits	Entradas y salidas
+Número	Number	Número
+Tamanho	Size	Tamaño
+Extra	Extra	Extra
+Parâm.	Param.	Parám.
+(não existe neste tileset)	(does not exist in this tileset)	(no existe en este tileset)
+(invisível)	(invisible)	(invisible)
+No jogo aparece com os gráficos:	In the game it appears with the graphics:	En el juego aparece con los gráficos:
+O jogo original não usa este sprite.	The original game does not use this sprite.	El juego original no usa este sprite.
+Nesta fase o desenho pode sair errado (veja a aba Fase).	In this level it may look wrong (see the Level tab).	En este nivel el dibujo puede salir mal (mira la pestaña Nivel).
+Nesta fase a camada 2 é uma imagem de fundo.\n\nPara colocar blocos nela, abra a aba Fase e escolha em Fundo: "Blocos (camada 2 editável)".	In this level, layer 2 is a background image.\n\nTo place blocks on it, open the Level tab and choose in Background: "Blocks (editable layer 2)".	En este nivel la capa 2 es una imagen de fondo.\n\nPara colocar bloques en ella, abre la pestaña Nivel y elige en Fondo: "Bloques (capa 2 editable)".
+Música	Music	Música
+Tempo	Time	Tiempo
+Número de telas	Number of screens	Número de pantallas
+Tipo da fase	Level type	Tipo de nivel
+Blocos (tileset)	Blocks (tileset)	Bloques (tileset)
+Gráficos dos sprites	Sprite graphics	Gráficos de los sprites
+Blocos (camada 2 editável)	Blocks (editable layer 2)	Bloques (capa 2 editable)
+Fundo	Background	Fondo
+Cor de trás	Back color	Color de atrás
+Cor {0}	Color {0}	Color {0}
+Cores do fundo	Background colors	Colores del fondo
+Cores dos blocos	Block colors	Colores de los bloques
+Cores dos sprites	Sprite colors	Colores de los sprites
+Camada 3	Layer 3	Capa 3
+Rolagem vertical	Vertical scroll	Desplazamiento vertical
+Rolagem do fundo	Background scroll	Desplazamiento del fondo
+Memória de itens	Item memory	Memoria de objetos
+Memória de sprites	Sprite memory	Memoria de sprites
+Sprites boiam na água	Sprites float on water	Los sprites flotan en el agua
+Não	No	No
+Sim	Yes	Sí
+(ex.: {0})	(e.g. {0})	(ej.: {0})
+(o jogo não usa)	(not used by the game)	(el juego no lo usa)
++ Saída	+ Exit	+ Salida
++ Entrada secundária	+ Secondary entrance	+ Entrada secundaria
+Apagar	Delete	Borrar
+Tela {0}	Screen {0}	Pantalla {0}
+Uma fase (pelo início dela)	A level (from its start)	Un nivel (por su inicio)
+Uma entrada secundária	A secondary entrance	Una entrada secundaria
+Arraste Início, Ponto médio e Entrada na fase para mudar onde Mario aparece. A saída vale para todos os canos e portas da tela dela.	Drag Start, Midway point and Entrance in the level to change where Mario appears. The exit applies to all pipes and doors on its screen.	Arrastra Inicio, Punto medio y Entrada en el nivel para cambiar dónde aparece Mario. La salida vale para todos los tubos y puertas de su pantalla.
+O jogo só liga fases da mesma metade: desta fase, use números de {0} a {1}.	The game only links levels in the same half: from this level, use numbers from {0} to {1}.	El juego solo conecta niveles de la misma mitad: desde este nivel, usa números de {0} a {1}.
+Início da fase (vindo do mapa)	Level start (from the map)	Inicio del nivel (desde el mapa)
+Entrada secundária {0}	Secondary entrance {0}	Entrada secundaria {0}
+Recomeça na fase (hex)	Restarts in level (hex)	Reinicia en el nivel (hex)
+Fase {0}	Level {0}	Nivel {0}
+Todas as telas desta fase já têm uma saída.	Every screen of this level already has an exit.	Todas las pantallas de este nivel ya tienen una salida.
+Não há mais números livres de entrada secundária.	There are no free secondary entrance numbers left.	No quedan números libres de entrada secundaria.
+Não foi possível abrir a ROM.	Could not open the ROM.	No se pudo abrir la ROM.
+Não foi possível abrir a fase {0}.	Could not open level {0}.	No se pudo abrir el nivel {0}.
+Edição desfeita: o jogo não consegue montar a fase assim.	Edit undone: the game cannot build the level like this.	Cambio deshecho: el juego no puede montar el nivel así.
+A fase não foi gravada na memória.	The level was not written to memory.	El nivel no se grabó en la memoria.
+O início não pode ser apagado, só movido. O ponto médio some quando você apaga o bloco dele na aba Blocos.	The start cannot be deleted, only moved. The midway point goes away when you delete its block in the Blocks tab.	El inicio no se puede borrar, solo mover. El punto medio desaparece cuando borras su bloque en la pestaña Bloques.
+{0} item(ns) copiado(s)	{0} item(s) copied	{0} elemento(s) copiado(s)
+O que foi copiado não cabe nesta fase.	What was copied does not fit in this level.	Lo copiado no cabe en este nivel.
+Nada selecionado	Nothing selected	Nada seleccionado
+{0} selecionados	{0} selected	{0} seleccionados
+Fase {0}   {1} blocos   {2} sprites	Level {0}   {1} blocks   {2} sprites	Nivel {0}   {1} bloques   {2} sprites
+Salvar as mudanças na ROM?	Save the changes to the ROM?	¿Guardar los cambios en la ROM?
+Esta é a ROM original. Para protegê-la, salve sua versão com outro nome.	This is the original ROM. To protect it, save your version under another name.	Esta es la ROM original. Para protegerla, guarda tu versión con otro nombre.
+editada	edited	editada
+Esse arquivo é a ROM original. Escolha outro nome.	That file is the original ROM. Choose another name.	Ese archivo es la ROM original. Elige otro nombre.
+Salvo em {0}	Saved to {0}	Guardado en {0}
+A ROM não foi salva.	The ROM was not saved.	La ROM no se guardó.
+Emulador	Emulator	Emulador
+Escolha o emulador de GBA	Choose the GBA emulator	Elige el emulador de GBA
+Não deu para guardar a escolha.	Could not store the choice.	No se pudo guardar la elección.
+Fase do SMA2	SMA2 level	Nivel de SMA2
+O arquivo não foi salvo.	The file was not saved.	El archivo no se guardó.
+A fase não foi importada.	The level was not imported.	El nivel no se importó.
+Imagem PNG	PNG image	Imagen PNG
+O patch guarda só as suas mudanças, sem o jogo dentro.\nEscolha agora a ROM original, para comparar.	The patch holds only your changes, without the game inside.\nNow choose the original ROM to compare with.	El parche guarda solo tus cambios, sin el juego dentro.\nElige ahora la ROM original para comparar.
+Patch IPS	IPS patch	Parche IPS
+O patch não foi aplicado.	The patch was not applied.	El parche no se aplicó.
+Patch aplicado. A ROM no disco só muda quando você salvar.	Patch applied. The ROM on disk only changes when you save.	Parche aplicado. La ROM del disco solo cambia cuando guardes.
+Conferir fase {0}	Check level {0}	Revisar nivel {0}
+Nome da fase no mapa	Level name on the map	Nombre del nivel en el mapa
+Até 19 letras: A a Z, 1 a 7 e ! . - , ? # '	Up to 19 characters: A to Z, 1 to 7 and ! . - , ? # '	Hasta 19 letras: A a Z, 1 a 7 y ! . - , ? # '
+O nome não foi trocado.	The name was not changed.	El nombre no se cambió.
+Cancelar	Cancel	Cancelar
+Colocar por número	Insert by number	Colocar por número
+Número do sprite, em hexadecimal (00 a FE)	Sprite number, in hexadecimal (00 to FE)	Número del sprite, en hexadecimal (00 a FE)
+Número e tamanho do bloco, em hexadecimal (ex.: 14 2F)	Block number and size, in hexadecimal (e.g. 14 2F)	Número y tamaño del bloque, en hexadecimal (ej.: 14 2F)
+Esse número não vale.	That number is not valid.	Ese número no vale.
+Testando a fase {0}. A ROM salva não mudou.	Testing level {0}. The saved ROM did not change.	Probando el nivel {0}. La ROM guardada no cambió.
+O teste não abriu.	The test did not open.	La prueba no se abrió.
+O emulador não abriu.	The emulator did not open.	El emulador no se abrió.
+Mensagens do jogo	Game messages	Mensajes del juego
+(vazia)	(empty)	(vacío)
+Até 8 linhas de 24 letras. O jogo tem letras sem acento e alguns acentos (é, à, á, í, ó, ú, â, ê, ô, ç, ñ). Os itens com 'b' são a segunda versão da mesma mensagem.	Up to 8 lines of 24 characters. The game has plain letters and some accented ones (é, à, á, í, ó, ú, â, ê, ô, ç, ñ). Items with 'b' are the second version of the same message.	Hasta 8 líneas de 24 letras. El juego tiene letras sin acento y algunas con acento (é, à, á, í, ó, ú, â, ê, ô, ç, ñ). Los elementos con 'b' son la segunda versión del mismo mensaje.
+Aplicar	Apply	Aplicar
+Fechar	Close	Cerrar
+Fechar e perder a mudança desta mensagem?	Close and lose the change to this message?	¿Cerrar y perder el cambio de este mensaje?
+Koopa verde sem casco	Green Koopa without shell	Koopa verde sin caparazón
+Koopa vermelho sem casco	Red Koopa without shell	Koopa rojo sin caparazón
+Koopa azul sem casco	Blue Koopa without shell	Koopa azul sin caparazón
+Koopa amarelo sem casco	Yellow Koopa without shell	Koopa amarillo sin caparazón
+Koopa verde	Green Koopa	Koopa verde
+Koopa vermelho	Red Koopa	Koopa rojo
+Koopa azul	Blue Koopa	Koopa azul
+Koopa amarelo	Yellow Koopa	Koopa amarillo
+Parakoopa verde voando à esquerda	Green Parakoopa flying left	Parakoopa verde volando a la izquierda
+Parakoopa verde pulando	Green Parakoopa bouncing	Parakoopa verde saltando
+Parakoopa vermelho vertical	Red Parakoopa, vertical	Parakoopa rojo vertical
+Parakoopa vermelho horizontal	Red Parakoopa, horizontal	Parakoopa rojo horizontal
+Parakoopa amarelo	Yellow Parakoopa	Parakoopa amarillo
+Bob-omb	Bob-omb	Bob-omb
+Fechadura	Keyhole	Cerradura
+Goomba	Goomba	Goomba
+Goomba com asas	Winged Goomba	Goomba con alas
+Buzzy Beetle	Buzzy Beetle	Buzzy Beetle
+(sem uso)	(unused)	(sin uso)
+Spiny	Spiny	Spiny
+Spiny caindo	Falling Spiny	Spiny cayendo
+Peixe horizontal	Horizontal fish	Pez horizontal
+Peixe vertical	Vertical fish	Pez vertical
+Peixe voador	Flying fish	Pez volador
+Peixe que pula	Jumping fish	Pez que salta
+Mensagem da 1ª fase	1st level message	Mensaje del 1.er nivel
+Planta Piranha clássica	Classic Piranha Plant	Planta Piraña clásica
+Bola de futebol	Football	Balón de fútbol americano
+Bullet Bill	Bullet Bill	Bullet Bill
+Chama saltitante	Hopping flame	Llama saltarina
+Lakitu	Lakitu	Lakitu
+Magikoopa	Magikoopa	Magikoopa
+Magia do Magikoopa	Magikoopa's magic	Magia de Magikoopa
+Moeda móvel	Moving coin	Moneda móvil
+Koopa verde na grade (vertical)	Green Koopa on net (vertical)	Koopa verde en la reja (vertical)
+Koopa vermelho na grade (vertical)	Red Koopa on net (vertical)	Koopa rojo en la reja (vertical)
+Koopa verde na grade (horizontal)	Green Koopa on net (horizontal)	Koopa verde en la reja (horizontal)
+Koopa vermelho na grade (horizontal)	Red Koopa on net (horizontal)	Koopa rojo en la reja (horizontal)
+Thwomp	Thwomp	Thwomp
+Thwimp	Thwimp	Thwimp
+Big Boo	Big Boo	Big Boo
+Koopaling	Koopaling	Koopaling
+Planta Piranha invertida	Upside-down Piranha Plant	Planta Piraña invertida
+Raio do Sumo Bro	Sumo Bro's lightning	Rayo de Sumo Bro
+Ovo de Yoshi	Yoshi egg	Huevo de Yoshi
+Yoshi bebê verde	Green baby Yoshi	Yoshi bebé verde
+Spike Top	Spike Top	Spike Top
+Trampolim	Springboard	Trampolín
+Dry Bones que joga ossos	Dry Bones that throws bones	Dry Bones que lanza huesos
+Bony Beetle	Bony Beetle	Bony Beetle
+Dry Bones	Dry Bones	Dry Bones
+Podoboo (bolha de lava)	Podoboo (lava bubble)	Podoboo (burbuja de lava)
+Bola de fogo de chefe	Boss fireball	Bola de fuego de jefe
+Yoshi verde	Green Yoshi	Yoshi verde
+Boo	Boo	Boo
+Eerie	Eerie	Eerie
+Eerie em onda	Eerie, wave motion	Eerie en onda
+Urchin fixo	Urchin, fixed	Urchin fijo
+Urchin de parede a parede	Urchin, wall to wall	Urchin de pared a pared
+Urchin que contorna	Urchin, wall following	Urchin que rodea paredes
+Rip Van Fish	Rip Van Fish	Rip Van Fish
+P-Switch	P-Switch	P-Switch
+Para-Goomba	Para-Goomba	Para-Goomba
+Para-Bomb	Para-Bomb	Para-Bomb
+Golfinho de salto longo	Dolphin, long jump	Delfín de salto largo
+Golfinho de vai e vem	Dolphin, back and forth	Delfín de ida y vuelta
+Golfinho vertical	Dolphin, vertical	Delfín vertical
+Torpedo Ted	Torpedo Ted	Torpedo Ted
+Moedas direcionais	Directional coins	Monedas direccionales
+Chuck cavador	Diggin' Chuck	Chuck excavador
+Peixe nadador e saltador	Swimming and jumping fish	Pez nadador y saltador
+Pedra do Chuck	Chuck's rock	Roca de Chuck
+Cano que cresce	Growing pipe	Tubo que crece
+Orbe de fim de fase	Goal sphere	Orbe de fin de nivel
+Lakitu do cano	Pipe Lakitu	Lakitu del tubo
+Bloco explosivo	Exploding block	Bloque explosivo
+Monty Mole do chão	Ground Monty Mole	Monty Mole del suelo
+Monty Mole da parede	Wall Monty Mole	Monty Mole de la pared
+Piranha saltadora	Jumping Piranha Plant	Piraña saltarina
+Piranha saltadora com fogo	Jumping Piranha Plant with fire	Piraña saltarina con fuego
+Ninji	Ninji	Ninji
+Buraco móvel (casa fantasma)	Moving hole (ghost house)	Agujero móvil (casa encantada)
+Bloco de arremesso	Throw block	Bloque lanzable
+Porta da grade	Net door	Puerta de la reja
+Plataforma xadrez horizontal	Checkered platform, horizontal	Plataforma a cuadros horizontal
+Pedra voadora horizontal	Flying rock, horizontal	Roca voladora horizontal
+Plataforma xadrez vertical	Checkered platform, vertical	Plataforma a cuadros vertical
+Pedra voadora vertical	Flying rock, vertical	Roca voladora vertical
+Ponte de blocos horiz./vert.	Block bridge, horiz./vert.	Puente de bloques horiz./vert.
+Ponte de blocos horizontal	Block bridge, horizontal	Puente de bloques horizontal
+Plataforma marrom na água	Brown platform on water	Plataforma marrón en el agua
+Plataforma xadrez na água	Checkered platform on water	Plataforma a cuadros en el agua
+Plataforma laranja na água	Orange platform on water	Plataforma naranja en el agua
+Plataforma laranja voadora	Flying orange platform	Plataforma naranja voladora
+Plataforma na corrente	Platform on a chain	Plataforma en la cadena
+Interruptor de palácio	Palace switch	Interruptor de palacio
+Caveiras flutuantes	Floating skulls	Calaveras flotantes
+Plataforma marrom em trilho	Line-guided brown platform	Plataforma marrón en riel
+Plataforma xadrez em trilho	Line-guided checkered platform	Plataforma a cuadros en riel
+Corda em trilho	Line-guided rope	Cuerda en riel
+Serra em trilho	Line-guided chainsaw	Sierra en riel
+Serra invertida em trilho	Line-guided upside-down chainsaw	Sierra invertida en riel
+Triturador em trilho	Line-guided grinder	Triturador en riel
+Fuzzy em trilho	Line-guided Fuzzy	Fuzzy en riel
+Nuvem do jogo de moedas	Coin game cloud	Nube del juego de monedas
+Trampolim de parede (esq.)	Wall springboard (left)	Trampolín de pared (izq.)
+Trampolim de parede (dir.)	Wall springboard (right)	Trampolín de pared (der.)
+Bloco sólido invisível	Invisible solid block	Bloque sólido invisible
+Dino Rhino	Dino Rhino	Dino Rhino
+Dino Torch	Dino Torch	Dino Torch
+Pokey	Pokey	Pokey
+Super Koopa capa vermelha	Super Koopa, red cape	Super Koopa capa roja
+Super Koopa capa amarela	Super Koopa, yellow cape	Super Koopa capa amarilla
+Super Koopa no chão	Super Koopa on the ground	Super Koopa en el suelo
+Cogumelo	Mushroom	Champiñón
+Flor de fogo	Fire Flower	Flor de fuego
+Estrela	Star	Estrella
+Pena	Feather	Pluma
+Vida extra	1-Up	Vida extra
+Broto de vinha	Growing vine	Brote de enredadera
+Fogos	Fireworks	Fuegos artificiales
+Fita de chegada	Goal tape	Cinta de meta
+Princesa Peach	Princess Peach	Princesa Peach
+Balão	Balloon	Globo
+Moeda vermelha voadora	Flying red coin	Moneda roja voladora
+Vida dourada voadora	Flying golden 1-Up	Vida dorada voladora
+Chave	Key	Llave
+Item que muda	Changing item	Objeto que cambia
+Jogo bônus	Bonus game	Juego de bonificación
+Bloco ? voador (esquerda)	Flying ? block (left)	Bloque ? volador (izquierda)
+Bloco ? voador (vai e vem)	Flying ? block (back and forth)	Bloque ? volador (ida y vuelta)
+Wiggler	Wiggler	Wiggler
+Nuvem do Lakitu	Lakitu's cloud	Nube de Lakitu
+Gaiola com asas	Winged cage	Jaula con alas
+Esmagador da camada 3	Layer 3 smasher	Aplastador de la capa 3
+Pássaro da casa do Yoshi	Yoshi's House bird	Pájaro de la casa de Yoshi
+Fumaça da casa do Yoshi	Yoshi's House smoke	Humo de la casa de Yoshi
+Saída lateral	Side exit	Salida lateral
+Saída da casa fantasma	Ghost house exit	Salida de la casa encantada
+Buraco de transporte	Warp hole	Agujero de transporte
+Plataformas de balança	Scale platforms	Plataformas de balanza
+Bolha verde gigante	Giant green bubble	Burbuja verde gigante
+Chuck corredor	Chargin' Chuck	Chuck corredor
+Chuck que se divide	Splittin' Chuck	Chuck que se divide
+Chuck saltador	Bouncin' Chuck	Chuck saltarín
+Chuck do apito	Whistlin' Chuck	Chuck del silbato
+Chuck que bate palma	Clappin' Chuck	Chuck que aplaude
+Chuck (sem uso)	Chuck (unused)	Chuck (sin uso)
+Chuck chutador	Puntin' Chuck	Chuck pateador
+Chuck arremessador	Pitchin' Chuck	Chuck lanzador
+Volcano Lotus	Volcano Lotus	Volcano Lotus
+Sumo Bro	Sumo Bro	Sumo Bro
+Hammer Bro	Hammer Bro	Hammer Bro
+Plataforma do Hammer Bro	Hammer Bro's platform	Plataforma de Hammer Bro
+Bolha com inimigo	Bubble with enemy	Burbuja con enemigo
+Bola com corrente	Ball 'n' Chain	Bola con cadena
+Banzai Bill	Banzai Bill	Banzai Bill
+Batalha do Bowser	Bowser battle	Batalla de Bowser
+Bola de boliche do Bowser	Bowser's bowling ball	Bola de bolos de Bowser
+Mecha-Koopa	Mecha-Koopa	Mecha-Koopa
+Plataforma cinza na corrente	Gray platform on a chain	Plataforma gris en la cadena
+Bola de espinhos flutuante	Floating spike ball	Bola de pinchos flotante
+Sparky / Fuzzy de parede	Sparky / wall Fuzzy	Sparky / Fuzzy de pared
+Hothead	Hothead	Hothead
+Bola do Iggy	Iggy's ball	Bola de Iggy
+Blargg	Blargg	Blargg
+Reznor	Reznor	Reznor
+Fishbone	Fishbone	Fishbone
+Rex	Rex	Rex
+Estaca de madeira para baixo	Wooden spike pointing down	Estaca de madera hacia abajo
+Estaca de madeira para cima	Wooden spike pointing up	Estaca de madera hacia arriba
+Fishin' Boo	Fishin' Boo	Fishin' Boo
+Bloco Boo	Boo Block	Bloque Boo
+Fila de Boos	Boo stream	Fila de Boos
+Bloco criador/devorador	Creating/eating block	Bloque creador/devorador
+Estalactite	Icicle	Estalactita
+Fogo da estátua	Statue fireball	Fuego de la estatua
+Triturador do chão	Ground grinder	Triturador del suelo
+Bola de fogo que afunda	Sinking fireball	Bola de fuego que se hunde
+Bola de fogo que ricocheteia	Bouncing fireball	Bola de fuego que rebota
+Elevador cenoura (dir.)	Carrot lift (right)	Elevador zanahoria (der.)
+Elevador cenoura (esq.)	Carrot lift (left)	Elevador zanahoria (izq.)
+Caixa de mensagem	Message box	Caja de mensaje
+Elevador com tempo	Timed lift	Elevador con tiempo
+Bloco móvel do castelo	Moving castle block	Bloque móvil del castillo
+Estátua do Bowser	Bowser statue	Estatua de Bowser
+Koopa deslizando	Sliding Koopa	Koopa deslizándose
+Swooper	Swooper	Swooper
+Mega Mole	Mega Mole	Mega Mole
+Plataforma cinza na lava	Gray platform on lava	Plataforma gris en la lava
+Blocos cinza voadores	Flying gray blocks	Bloques grises voladores
+Blurp	Blurp	Blurp
+Porcu-Puffer	Porcu-Puffer	Porcu-Puffer
+Plataforma cinza que cai	Falling gray platform	Plataforma gris que cae
+Chefe Big Boo	Big Boo boss	Jefe Big Boo
+Holofote (sala escura)	Spotlight (dark room)	Foco (sala oscura)
+Cogumelo invisível	Invisible mushroom	Champiñón invisible
+Bloco ? vermelho do holofote	Spotlight's red ? block	Bloque ? rojo del foco
+Contador de moedas / pássaros	Coin counter / birds	Contador de monedas / pájaros
+Moeda da Peach (dragão)	Peach coin (dragon)	Moneda de Peach (dragón)
+Moeda da Peach atrás da grade	Peach coin behind net	Moneda de Peach detrás de la reja
+Canhão de Bullet Bill	Bullet Bill shooter	Cañón de Bullet Bill
+Lançador de Torpedo Ted	Torpedo Ted launcher	Lanzador de Torpedo Ted
+Gerador de Eerie	Eerie generator	Generador de Eerie
+Gerador de Para-Goomba	Para-Goomba generator	Generador de Para-Goomba
+Gerador de Para-Bomb	Para-Bomb generator	Generador de Para-Bomb
+Gerador de Para-Goomba/Bomb	Para-Goomba/Bomb generator	Generador de Para-Goomba/Bomb
+Gerador de golfinho (esq.)	Dolphin generator (left)	Generador de delfín (izq.)
+Gerador de golfinho (dir.)	Dolphin generator (right)	Generador de delfín (der.)
+Gerador de peixe	Fish generator	Generador de peces
+Desliga gerador 2	Turn off generator 2	Apaga generador 2
+Gerador de Super Koopa	Super Koopa generator	Generador de Super Koopa
+Gerador de bolhas	Bubble generator	Generador de burbujas
+Gerador de Bullet Bill	Bullet Bill generator	Generador de Bullet Bill
+Gerador de Bullet Bill múltiplo	Multiple Bullet Bill generator	Generador de Bullet Bill múltiple
+Gerador de Bullet Bill diagonal	Diagonal Bullet Bill generator	Generador de Bullet Bill diagonal
+Gerador de fogo da estátua	Statue fireball generator	Generador de fuego de la estatua
+Desliga geradores	Turn off generators	Apaga generadores
+Casco verde	Green shell	Caparazón verde
+Casco vermelho	Red shell	Caparazón rojo
+Casco azul	Blue shell	Caparazón azul
+Casco amarelo	Yellow shell	Caparazón amarillo
+Grupo de 5 Eeries	Group of 5 Eeries	Grupo de 5 Eeries
+Parakoopa verde (grupo)	Green Parakoopa (group)	Parakoopa verde (grupo)
+3 plataformas na corrente	3 platforms on a chain	3 plataformas en la cadena
+Teto de Boos	Boo ceiling	Techo de Boos
+Anel de Boos anti-horário	Boo ring, counterclockwise	Anillo de Boos antihorario
+Anel de Boos horário	Boo ring, clockwise	Anillo de Boos horario
+Teto de Swoopers	Swooper ceiling	Techo de Swoopers
+Boos que somem	Disappearing Boos	Boos que desaparecen
+Velas do fundo	Background candles	Velas del fondo
+Rolagem automática especial	Special auto-scroll	Desplazamiento automático especial
+Rolagem automática	Auto-scroll	Desplazamiento automático
+Camada 2 esmaga	Layer 2 smash	La capa 2 aplasta
+Camada 2 rola	Layer 2 scroll	La capa 2 se desplaza
+Comando de rolagem EE	Scroll command EE	Comando de desplazamiento EE
+Comando de rolagem EF	Scroll command EF	Comando de desplazamiento EF
+Camada 2 cai	Layer 2 falls	La capa 2 cae
+Camada 2 anda de lado	Layer 2 moves sideways	La capa 2 se mueve de lado
+Comando de rolagem F3	Scroll command F3	Comando de desplazamiento F3
+Comando de rolagem F4	Scroll command F4	Comando de desplazamiento F4
+Camada 2 com ON/OFF	Layer 2 with ON/OFF	Capa 2 con ON/OFF
+Rolagem automática da fase	Level auto-scroll	Desplazamiento automático del nivel
+Fundo rolando rápido	Fast background scroll	Fondo con desplazamiento rápido
+Camada 2 sobe/desce ao tocar	Layer 2 rises/sinks when touched	La capa 2 sube/baja al tocarla
+Água azul	Blue water	Agua azul
+Blocos invisíveis de moeda	Invisible coin blocks	Bloques invisibles de moneda
+Blocos-nota invisíveis	Invisible note blocks	Bloques nota invisibles
+Moedas do P-Switch	P-Switch coins	Monedas del P-Switch
+Moedas	Coins	Monedas
+Terra atravessável	Walk-through dirt	Tierra atravesable
+Água (outra cor)	Water (other color)	Agua (otro color)
+Blocos-nota	Note blocks	Bloques nota
+Blocos giratórios	Turn blocks	Bloques giratorios
+Blocos ? com moeda	? blocks with coin	Bloques ? con moneda
+Blocos de arremesso	Throw blocks	Bloques lanzables
+Plantas Piranha pretas	Black Piranha Plants	Plantas Piraña negras
+Blocos de cimento	Cement blocks	Bloques de cemento
+Blocos marrons	Brown blocks	Bloques marrones
+Canos verticais	Vertical pipes	Tubos verticales
+Canos horizontais	Horizontal pipes	Tubos horizontales
+Rampas	Slopes	Rampas
+Bordas de chão	Ground edges	Bordes del suelo
+Chão	Ground	Suelo
+Ponto médio / chegada	Midway point / goal	Punto medio / meta
+Moedas roxas	Purple coins	Monedas moradas
+Corda / nuvens	Rope / clouds	Cuerda / nubes
+Superfície da água	Water surface	Superficie del agua
+Superfície da água parada	Still water surface	Superficie del agua quieta
+Superfície da lava	Lava surface	Superficie de la lava
+Borda superior da grade	Net top edge	Borde superior de la reja
+Ponte de rosquinhas	Donut bridge	Puente de rosquillas
+Borda inferior da grade	Net bottom edge	Borde inferior de la reja
+Lateral da grade	Net side	Lateral de la reja
+Cano / tronco vertical fino	Thin vertical pipe / log	Tubo / tronco vertical fino
+Cano / tronco horizontal fino	Thin horizontal pipe / log	Tubo / tronco horizontal fino
+Chão muito longo	Very long ground	Suelo muy largo
+Terra	Grassland	Tierra
+Caverna	Cave	Cueva
+Céu	Sky	Cielo
+Castelo	Castle	Castillo
+Casa fantasma	Ghost house	Casa encantada
+Água	Water	Agua
+Chefe	Boss	Jefe
+Bônus	Bonus	Bonificación
+Palácio dos interruptores	Switch palace	Palacio de los interruptores
+Bowser	Bowser	Bowser
+Mapa: Yoshi's Island (extra)	Map: Yoshi's Island (extra)	Mapa: Yoshi's Island (extra)
+Mapa: Star World (extra)	Map: Star World (extra)	Mapa: Star World (extra)
+Mapa: Special (extra)	Map: Special (extra)	Mapa: Special (extra)
+Mapa: Floresta (extra)	Map: Forest (extra)	Mapa: Bosque (extra)
+Mapa: Vanilla Dome (extra)	Map: Vanilla Dome (extra)	Mapa: Vanilla Dome (extra)
+Mapa: Vale do Bowser (extra)	Map: Valley of Bowser (extra)	Mapa: Valle de Bowser (extra)
+Sem tempo	No time limit	Sin tiempo
+Campo 1	Grassland 1	Campo 1
+Castelo 1	Castle 1	Castillo 1
+Cordas e cogumelos 1	Ropes and mushrooms 1	Cuerdas y champiñones 1
+Caverna 1	Cave 1	Cueva 1
+Casa fantasma 1	Ghost house 1	Casa encantada 1
+Cordas e cogumelos 2	Ropes and mushrooms 2	Cuerdas y champiñones 2
+Campo 2	Grassland 2	Campo 2
+Cordas e cogumelos 3	Ropes and mushrooms 3	Cuerdas y champiñones 3
+Caverna 2	Cave 2	Cueva 2
+Caverna 3	Cave 3	Cueva 3
+Caverna 4	Cave 4	Cueva 4
+Nuvens / floresta	Clouds / forest	Nubes / bosque
+Casa fantasma 2	Ghost house 2	Casa encantada 2
+Caverna 5	Cave 5	Cueva 5
+Floresta	Forest	Bosque
+Cogumelos	Mushrooms	Champiñones
+Casa do Yoshi	Yoshi's House	Casa de Yoshi
+Dino-Rhino	Dino-Rhino	Dino-Rhino
+Palácio	Palace	Palacio
+Wendy / Lemmy	Wendy / Lemmy	Wendy / Lemmy
+Especial	Special	Especial
+Verde	Green	Verde
+Azul	Blue	Azul
+Bege	Beige	Beige
+Marrom	Brown	Marrón
+Roxo	Purple	Morado
+Cinza escuro	Dark gray	Gris oscuro
+Marrom escuro	Dark brown	Marrón oscuro
+Verde padrão	Default green	Verde estándar
+Verde claro	Light green	Verde claro
+Preto	Black	Negro
+Verde escuro	Dark green	Verde oscuro
+Azul escuro	Dark blue	Azul oscuro
+Azul claro	Light blue	Azul claro
+Branco	White	Blanco
+Montanhas de Yoshi's Island	Yoshi's Island mountains	Montañas de Yoshi's Island
+Nuvens baixas	Low clouds	Nubes bajas
+Nuvens altas	High clouds	Nubes altas
+Montanhas baixas	Low mountains	Montañas bajas
+Chocolate	Chocolate	Chocolate
+Montanhas altas	High mountains	Montañas altas
+Noite estrelada	Starry night	Noche estrellada
+Montanhas beta	Beta mountains	Montañas beta
+Vazio	Empty	Vacío
+Castelo 2	Castle 2	Castillo 2
+Navio afundado	Sunken ship	Barco hundido
+Castelo 3	Castle 3	Castillo 3
+Nenhuma	None	Ninguna
+Maré que sobe e desce	Rising and falling tide	Marea que sube y baja
+Água parada	Still water	Agua quieta
+Própria do tileset (névoa, grade...)	From the tileset (fog, net...)	Propia del tileset (niebla, reja...)
+Parado / andando para a direita	Standing / walking right	Parado / caminando a la derecha
+Andando para a esquerda	Walking left	Caminando a la izquierda
+Caindo	Falling	Cayendo
+Saindo de cano para baixo	Coming out of a pipe, down	Saliendo de un tubo hacia abajo
+Saindo de cano para cima	Coming out of a pipe, up	Saliendo de un tubo hacia arriba
+Saindo de porta	Coming out of a door	Saliendo de una puerta
+Chegando voando	Arriving in flight	Llegando volando
+Transporte	Warp	Transporte
+Canto interno do chão	Inner ground corner	Esquina interna del suelo
+Lua de 3 vidas	3-Up moon	Luna de 3 vidas
+Vida invisível 1	Invisible 1-Up 1	Vida invisible 1
+Vida invisível 2	Invisible 1-Up 2	Vida invisible 2
+Vida invisível 3	Invisible 1-Up 3	Vida invisible 3
+Vida invisível 4	Invisible 1-Up 4	Vida invisible 4
+Bloco giratório com pena	Turn block with feather	Bloque giratorio con pluma
+Bloco giratório com estrela	Turn block with star	Bloque giratorio con estrella
+Bloco giratório: estrela / vinha / vida	Turn block: star / vine / 1-Up	Bloque giratorio: estrella / enredadera / vida
+Bloco giratório com várias moedas	Turn block with several coins	Bloque giratorio con varias monedas
+Bloco ? com flor de fogo	? block with Fire Flower	Bloque ? con flor de fuego
+Bloco ? com pena	? block with feather	Bloque ? con pluma
+Fita do ponto médio	Midway tape	Cinta del punto medio
+Porta	Door	Puerta
+Portão da grade	Net gate	Portón de la reja
+Trilho: curva grande	Line guide: large curve	Riel: curva grande
+Trilho: curva pequena	Line guide: small curve	Riel: curva pequeña
+Trilho: ponta horizontal	Line guide: horizontal end	Riel: punta horizontal
+Canto do bônus	Bonus corner	Esquina de la bonificación
+Placa de seta	Arrow sign	Cartel de flecha
+Bloco ! verde	Green ! block	Bloque ! verde
+Bloco ! amarelo	Yellow ! block	Bloque ! amarillo
+Porta do chefe	Boss door	Puerta del jefe
+Cano para cima, sem entrada	Pipe facing up, no entry	Tubo hacia arriba, sin entrada
+Cano para cima, com entrada	Pipe facing up, can enter	Tubo hacia arriba, con entrada
+Cano para baixo, sem entrada	Pipe facing down, no entry	Tubo hacia abajo, sin entrada
+Cano à esquerda, com entrada	Pipe facing left, can enter	Tubo a la izquierda, con entrada
+Cano à direita, sem entrada	Pipe facing right, no entry	Tubo a la derecha, sin entrada
+Parede esquerda com topo	Left wall with top	Pared izquierda con borde superior
+Parede esquerda	Left wall	Pared izquierda
+Parede direita com topo	Right wall with top	Pared derecha con borde superior
+Parede direita	Right wall	Pared derecha
+Borda esquerda atravessável	Walk-through left edge	Borde izquierdo atravesable
+Borda direita atravessável	Walk-through right edge	Borde derecho atravesable
+Chegada	Goal	Meta
+Nuvens	Clouds	Nubes
+Grade: lado esquerdo	Net: left side	Reja: lado izquierdo
+Grade: lado direito	Net: right side	Reja: lado derecho
+Comando de câmera (com parâmetro)	Camera command (with parameter)	Comando de cámara (con parámetro)
+Comando de câmera	Camera command	Comando de cámara
+Bloco especial	Special block	Bloque especial
+{0} (tipo {1})	{0} (type {1})	{0} (tipo {1})
+Próprio do tileset	Tileset specific	Propio del tileset
+Bloco comum	Common block	Bloque común
+Luta de chefe	Boss fight	Pelea de jefe
+Vertical	Vertical	Vertical
+Horizontal	Horizontal	Horizontal
+, camada 2 com colisão	, solid layer 2	, capa 2 con colisión
+, camada 2 sem colisão	, layer 2 without collision	, capa 2 sin colisión
+, fundo escuro	, dark background	, fondo oscuro
+, fundo na frente	, background in front	, fondo delante
+, translúcida	, translucent	, translúcida
+Erro inesperado: {0}\n\nA ROM no disco não foi alterada por este erro.	Unexpected error: {0}\n\nThe ROM on disk was not changed by this error.	Error inesperado: {0}\n\nEste error no cambió la ROM del disco.
+Este arquivo não é uma fase salva por este editor.	This file is not a level saved by this editor.	Este archivo no es un nivel guardado por este editor.
+O arquivo da fase está incompleto ou estragado.	The level file is incomplete or damaged.	El archivo del nivel está incompleto o dañado.
+As mudanças passam do limite de 16 MB do formato IPS.	The changes go past the 16 MB limit of the IPS format.	Los cambios pasan del límite de 16 MB del formato IPS.
+Este arquivo não é um patch IPS válido.	This file is not a valid IPS patch.	Este archivo no es un parche IPS válido.
+{0} blocos, {1} sprites, {2} saídas, {3} bytes.	{0} blocks, {1} sprites, {2} exits, {3} bytes.	{0} bloques, {1} sprites, {2} salidas, {3} bytes.
+Tela {0}: tem cano ou porta de entrar, mas nenhuma saída.	Screen {0}: has a pipe or door to enter, but no exit.	Pantalla {0}: tiene un tubo o puerta para entrar, pero ninguna salida.
+Tela {0}: há mais de uma saída; só a última vale.	Screen {0}: there is more than one exit; only the last one counts.	Pantalla {0}: hay más de una salida; solo vale la última.
+Tela {0}: a saída fica depois do fim da fase.	Screen {0}: the exit is past the end of the level.	Pantalla {0}: la salida está después del fin del nivel.
+Tela {0}: a saída leva à entrada secundária {1}, que não existe.	Screen {0}: the exit leads to secondary entrance {1}, which does not exist.	Pantalla {0}: la salida lleva a la entrada secundaria {1}, que no existe.
+{0} bloco(s) depois do fim da fase.	{0} block(s) past the end of the level.	{0} bloque(s) después del fin del nivel.
+{0} sprite(s) depois do fim da fase.	{0} sprite(s) past the end of the level.	{0} sprite(s) después del fin del nivel.
+Há {0} sprites. O jogo só cria os primeiros 128.	There are {0} sprites. The game only creates the first 128.	Hay {0} sprites. El juego solo crea los primeros 128.
+Sprite {0} ({1}): pode sair com o desenho errado nesta fase.	Sprite {0} ({1}): may look wrong in this level.	Sprite {0} ({1}): puede salir con el dibujo mal en este nivel.
+Nenhum problema encontrado.	No problems found.	No se encontró ningún problema.
+Editor de fases SMA2	SMA2 level editor	Editor de niveles SMA2
+O desenho parou.	The drawing stopped.	El dibujo se detuvo.
+O jogo não aceita essa mudança e ela foi desfeita: {0}	The game does not accept this change, so it was undone: {0}	El juego no acepta este cambio y se deshizo: {0}
+Esta fase já tem 128 sprites.	This level already has 128 sprites.	Este nivel ya tiene 128 sprites.
+O início não pode ser apagado, só movido. O ponto médio some quando você apaga o bloco dele.	The start cannot be deleted, only moved. The midway point goes away when you delete its block.	El inicio no se puede borrar, solo mover. El punto medio desaparece cuando borras su bloque.
+Escolha um bloco primeiro.	Choose a block first.	Elige un bloque primero.
+Escolha um só bloco ou sprite primeiro.	Choose a single block or sprite first.	Elige un solo bloque o sprite primero.
+Trocar o número	Change number	Cambiar el número
+Sprite: número, extra (0 a 3) e parâmetro, em hexadecimal	Sprite: number, extra (0 to 3) and parameter, in hexadecimal	Sprite: número, extra (0 a 3) y parámetro, en hexadecimal
+Toque na fase para colocar: {0}	Tap the level to place: {0}	Toca el nivel para colocar: {0}
+Parar	Stop	Parar
+Parar de colocar	Stop placing	Dejar de colocar
+Vários	Multiple	Varios
+Selecionar vários com toques	Select several by tapping	Seleccionar varios con toques
+Colar	Paste	Pegar
+Toque numa marca da fase ou da lista. Arraste para mudar o lugar.	Tap a mark in the level or in the list. Drag to change its place.	Toca una marca del nivel o de la lista. Arrastra para cambiarla de lugar.
+Toque num item da fase para mover, ou escolha um da lista para colocar.	Tap an item in the level to move it, or pick one from the list to place it.	Toca un elemento del nivel para moverlo, o elige uno de la lista para colocarlo.
+arraste para mudar. O jogo só aceita alguns pontos, então ele encaixa no mais próximo.	drag to change it. The game only accepts some spots, so it snaps to the nearest one.	arrastra para cambiar. El juego solo acepta algunos puntos, así que encaja en el más cercano.
+Mais estreito	Narrower	Más estrecho
+Mais largo	Wider	Más ancho
+Mais baixo	Shorter	Más bajo
+Mais alto	Taller	Más alto
+Duplicar	Duplicate	Duplicar
+Copiar	Copy	Copiar
+Nada com esse nome.	Nothing with that name.	Nada con ese nombre.
+Não existe neste tileset	Does not exist in this tileset	No existe en este tileset
+Sem desenho próprio	No drawing of its own	Sin dibujo propio
+invisível	invisible	invisible
+Opção {0}	Option {0}	Opción {0}
+Para pôr blocos na camada 2, escolha em Fundo: Blocos (camada 2 editável). Depois troque a camada na aba Blocos. Esses blocos começam sem colisão; para mudar, use Tipo da fase.	To put blocks on layer 2, choose in Background: Blocks (editable layer 2). Then switch the layer in the Blocks tab. These blocks start without collision; to change that, use Level type.	Para poner bloques en la capa 2, elige en Fondo: Bloques (capa 2 editable). Luego cambia la capa en la pestaña Bloques. Estos bloques empiezan sin colisión; para cambiarlo, usa Tipo de nivel.
+Valor {0}	Value {0}	Valor {0}
+A saída vale para todos os canos e portas da tela dela.	The exit applies to all pipes and doors on its screen.	La salida vale para todos los tubos y puertas de su pantalla.
+Este arquivo .zip está quebrado.	This .zip file is broken.	Este archivo .zip está roto.
+Não há um arquivo .gba dentro deste .zip.	There is no .gba file inside this .zip.	No hay un archivo .gba dentro de este .zip.
+Este navegador não guarda cópia automática. Use Salvar ROM antes de sair.	This browser does not keep an automatic copy. Use Save ROM before you leave.	Este navegador no guarda una copia automática. Usa Guardar ROM antes de salir.
+Fases	Levels	Niveles
+Salas das fases	Level rooms	Salas de los niveles
+Outras	Others	Otros
+Abrindo…	Opening…	Abriendo…
+Não deu para abrir: {0}	Could not open it: {0}	No se pudo abrir: {0}
+Salvo nos downloads: {0}	Saved to downloads: {0}	Guardado en las descargas: {0}
+Salvo em {0}. Os emuladores abrem o .zip direto.	Saved to {0}. Emulators open the .zip directly.	Guardado en {0}. Los emuladores abren el .zip directamente.
+Não salvei: você cancelou.	Not saved: you canceled.	No se guardó: lo cancelaste.
+Já há um pedido de salvar aberto. Tente de novo em instantes.	A save request is already open. Try again in a moment.	Ya hay un pedido de guardar abierto. Inténtalo de nuevo en un momento.
+Aqui não dá para salvar arquivos. Abra esta página no navegador e use Continuar ou abra a ROM de novo.	Files cannot be saved here. Open this page in your browser and use Continue or open the ROM again.	Aquí no se pueden guardar archivos. Abre esta página en el navegador y usa Continuar o abre la ROM de nuevo.
+Escolha a ROM original, para comparar. O patch guarda só as suas mudanças, sem o jogo dentro.	Choose the original ROM to compare with. The patch holds only your changes, without the game inside.	Elige la ROM original para comparar. El parche guarda solo tus cambios, sin el juego dentro.
+Patch aplicado. Salve a ROM para levar a mudança.	Patch applied. Save the ROM to take the change with you.	Parche aplicado. Guarda la ROM para llevarte el cambio.
+Até 8 linhas de 24 letras. Itens com b são a segunda versão da mesma mensagem.	Up to 8 lines of 24 characters. Items with b are the second version of the same message.	Hasta 8 líneas de 24 letras. Los elementos con b son la segunda versión del mismo mensaje.
+Mensagem guardada. Salve a ROM para levar a mudança.	Message stored. Save the ROM to take the change with you.	Mensaje guardado. Guarda la ROM para llevarte el cambio.
+Editar	Edit	Editar
+Selecionar tudo	Select all	Seleccionar todo
+Recortar	Cut	Cortar
+Trazer para a frente	Bring to front	Traer al frente
+Avançar	Bring forward	Avanzar
+Recuar	Send backward	Retroceder
+Enviar para trás	Send to back	Enviar al fondo
+Apagar todos os sprites	Delete all sprites	Borrar todos los sprites
+Apagar todos os blocos	Delete all blocks	Borrar todos los bloques
+Exibir	View	Ver
+Grade	Grid	Cuadrícula
+Números dos sprites	Sprite numbers	Números de los sprites
+Camada 1	Layer 1	Capa 1
+Camada 2 / fundo	Layer 2 / background	Capa 2 / fondo
+Tela do jogo	Game screen	Pantalla del juego
+Conferir fase	Check level	Revisar nivel
+Exportar fase	Export level	Exportar nivel
+Importar fase	Import level	Importar nivel
+Salvar a imagem da fase	Save level image	Guardar la imagen del nivel
+ROM	ROM	ROM
+Criar patch IPS	Create IPS patch	Crear parche IPS
+Aplicar patch IPS	Apply IPS patch	Aplicar parche IPS
+Idioma	Language	Idioma
+Automático (o do navegador)	Automatic (browser language)	Automático (el del navegador)
+Este navegador não deixa guardar o idioma.	This browser does not allow storing the language.	Este navegador no permite guardar el idioma.
+O emulador não carregou. O teste precisa de internet.	The emulator did not load. Testing needs internet.	El emulador no cargó. La prueba necesita internet.
+Setas andam, Z pula, X corre, Enter pausa.	Arrows move, Z jumps, X runs, Enter pauses.	Las flechas mueven, Z salta, X corre, Enter pausa.
+Abra a sua ROM do Super Mario Advance 2, versão USA. O arquivo fica só neste aparelho, e o original não muda.	Open your Super Mario Advance 2 ROM, USA version. The file stays only on this device, and the original does not change.	Abre tu ROM de Super Mario Advance 2, versión USA. El archivo se queda solo en este dispositivo y el original no cambia.
+Abrir ROM	Open ROM	Abrir ROM
+Continuar de onde parei	Continue where I left off	Continuar donde lo dejé
+▶ Testar	▶ Test	▶ Probar
+Salvar ROM	Save ROM	Guardar ROM
+Preparando o jogo…	Preparing the game…	Preparando el juego…
+Entradas	Entrances	Entradas
+Só os que combinam	Only matching ones	Solo los que combinan
+Camada 2	Layer 2	Capa 2
+OK	OK	OK
+Desfazer (Ctrl+Z)	Undo (Ctrl+Z)	Deshacer (Ctrl+Z)
+Refazer (Ctrl+Y)	Redo (Ctrl+Y)	Rehacer (Ctrl+Y)
+Diminuir zoom	Zoom out	Reducir zoom
+Aumentar zoom	Zoom in	Aumentar zoom
+Mais funções	More functions	Más funciones
+Desenho da fase	Level drawing	Dibujo del nivel
+Procurar	Search	Buscar
+Camada	Layer	Capa
+Mensagem	Message	Mensaje
+Texto da mensagem	Message text	Texto del mensaje
+Teste da fase	Level test	Prueba del nivel

@@ -1,0 +1,12 @@
+# ROMs e tudo o que sai delas nunca entram aqui
+*.gba
+*.sfc
+*.smc
+*.zip
+*.ips
+*.sma2
+*.sav
+*.bak
+
+*.exe
+Sma2Editor.cfg
