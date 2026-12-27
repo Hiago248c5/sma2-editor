@@ -78,7 +78,7 @@ dialog input,dialog select,dialog textarea{width:100%;font-size:16px}dialog text
 const $ = id => document.getElementById(id), el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
 const hex = (v, n = 2) => v.toString(16).toUpperCase().padStart(n, '0');
 let rom, lv, img, name, sel = new Set(), place = null, tab = 'b', zoom = 2, undo = [], redo = [], dirty = false, drag = null, art = new Map(), sets, center = true, layer2 = false, multi = false, band = null, clip = null, pointer = null, touched = false;
-const view = { grid: false, sprites: true, marks: true, l1: true, l2: true, screen: false, codes: false };
+const view = { grid: false, sprites: true, marks: true, l1: true, l2: true, l3: true, screen: false, codes: false };
 const tx = e => t(e.message, ...(e.args || []));
 
 // ---------- pedidos ao Worker: a fase primeiro, depois os sprites dela, depois os ícones à vista ----------
@@ -87,7 +87,7 @@ const ask = (op, ...args) => new Promise((ok, no) => { waiting[++seq] = { ok, no
 function startWorker() {
   if (worker) worker.terminate(); waiting = {}; busy = false;
   worker = new Worker(URL.createObjectURL(new Blob([$('nucleo').textContent], { type: 'text/javascript' })));
-  worker.onmessage = e => { const w = waiting[e.data.id]; delete waiting[e.data.id]; if (w) e.data.error ? w.no(new Error(e.data.error)) : w.ok(e.data.out); };
+  worker.onmessage = e => { const w = waiting[e.data.id]; delete waiting[e.data.id]; if (w && e.data.progress !== undefined) { waiting[e.data.id] = w; return toast('Transplantando... {0}%', e.data.progress); } if (w) e.data.error ? w.no(new Error(e.data.error)) : w.ok(e.data.out); };
   worker.onerror = e => { for (const w of Object.values(waiting)) w.no(new Error(e.message || t('O desenho parou.'))); waiting = {}; };
 }
 const blockKey = (n, s) => 'b' + [lv.header[4] & 15, lv.header[3] & 7, lv.header[0] >> 5, n, s];
@@ -101,7 +101,7 @@ async function pump() {
       if (wantRender) {
         wantRender = false; const now = lv;
         try {
-          const r = await ask('render', now, view.l2, view.l1); if (now.number !== lv.number) { wantRender = true; continue; }
+          const r = await ask('render', now, view.l2, view.l1, view.l3); if (now.number !== lv.number) { wantRender = true; continue; }
           r.canvas = toCanvas(r); img = r; now.good = true; showBase();
         } catch (e) {
           if (undo.length && undo[undo.length - 1].number === lv.number) { lv = undo.pop(); sel.clear(); wantRender = true; toast('O jogo não aceita essa mudança e ela foi desfeita: {0}', tx(e)); refresh(); }
@@ -273,13 +273,13 @@ function order(where) { const b = new Set([...sel].filter(isBlock)); if (!b.size
 const parseHex = (s, ...max) => { const p = s.trim().split(/[ ,]+/); return p.length <= max.length && p.every((q, i) => /^[0-9a-f]+$/i.test(q) && parseInt(q, 16) <= max[i]) ? p.map(q => parseInt(q, 16)) : null; };
 async function insertByNumber() {
   const s = tab === 's', a = await askText(t('Colocar por número'), s ? t('Número do sprite, em hexadecimal (00 a FE)') : t('Número e tamanho do bloco, em hexadecimal (ex.: 14 2F)'), ''); if (a === null || !img) return;
-  const p = s ? parseHex(a, 0xFE) : parseHex(a, 0x3F, 0xFF); if (!p || !s && !p[0] && (p[1] ?? 0x11) < 2) return toast('Esse número não vale.');
+  const p = s ? parseHex(a, 0xFE) : parseHex(a, 0x3F, 0xFF); if (!p || !s && (!p[0] && (p[1] ?? 0x11) < 2 || isDirect(p[0]))) return toast('Esse número não vale.');
   const v = $('view'); stop(); insert(s ? { id: p[0], extra: 0, param: 0 } : { num: p[0], size: p[1] ?? 0x11 }, { x: (v.scrollLeft + v.clientWidth / 2) / zoom >> 4, y: (v.scrollTop + v.clientHeight / 2) / zoom >> 4 });
 }
 async function changeNumber() {
   const o = one(); if (!o || !isBlock(o) && !isSprite(o)) return toast('Escolha um só bloco ou sprite primeiro.'); const s = isSprite(o);
   const a = await askText(t('Trocar o número'), s ? t('Sprite: número, extra (0 a 3) e parâmetro, em hexadecimal') : t('Número e tamanho do bloco, em hexadecimal (ex.: 14 2F)'), s ? [hex(o.id), o.extra, ...(hasParam(o.id) ? [hex(o.param)] : [])].join(' ') : hex(o.num) + ' ' + hex(o.size)); if (a === null) return;
-  const p = s ? parseHex(a, 0xFE, 3, 0xFF) : parseHex(a, 0x3F, 0xFF); if (!p || !s && !p[0] && (p[1] ?? o.size) < 2) return toast('Esse número não vale.');
+  const p = s ? parseHex(a, 0xFE, 3, 0xFF) : parseHex(a, 0x3F, 0xFF); if (!p || !s && (!p[0] && (p[1] ?? o.size) < 2 || isDirect(p[0]) && p[0] !== o.num)) return toast('Esse número não vale.');
   edit(() => { if (s) { o.id = p[0]; o.extra = p[1] ?? o.extra; o.param = p[2] ?? o.param; } else { o.num = p[0]; o.size = p[1] ?? o.size; } });
 }
 
@@ -356,7 +356,7 @@ const boxes = FIELDS.map((f, i) => {
 });
 $('fields').append(el('p', { textContent: t('Para pôr blocos na camada 2, escolha em Fundo: Blocos (camada 2 editável). Depois troque a camada na aba Blocos. Esses blocos começam sem colisão; para mudar, use Tipo da fase.') }));
 function fields() {
-  if (lv) FIELDS.forEach((f, i) => { const s = boxes[i], v = f[2](); [...s.options].filter(o => o.extra).forEach(o => o.remove()); if (!f[1][v]) { const o = new Option(t('Valor {0}', v), v); o.extra = true; s.append(o); } s.value = v; });
+  if (lv) FIELDS.forEach((f, i) => { if (f[0] === t('Camada 3')) boxes[i].options[0].text = ownLayer3(rom, lv.number) < 0 ? f[1][0] : t('Imagem do hack'); const s = boxes[i], v = f[2](); [...s.options].filter(o => o.extra).forEach(o => o.remove()); if (!f[1][v]) { const o = new Option(t('Valor {0}', v), v); o.extra = true; s.append(o); } s.value = v; });
 }
 
 // ---------- entradas e saídas ----------
@@ -453,7 +453,7 @@ $('resume').onclick = resume; store('readonly', s => s.count('rom')).then(n => {
 const embedded = !!(self.claude && claude.use), saver = embedded ? claude.use('downloads') : null;
 // baixa um arquivo; dentro do Claude, que só aceita alguns tipos, vai num .zip
 async function saveFile(file, data) {
-  if (!embedded) { const a = el('a', { href: URL.createObjectURL(new Blob([data])), download: file }); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); return toast('Salvo nos downloads: {0}', file); }
+  if (!embedded) { const a = el('a', { href: URL.createObjectURL(new Blob([data], { type: 'application/octet-stream' })), download: file }); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); return toast('Salvo nos downloads: {0}', file); }
   $('save').disabled = true;
   try {
     const d = await saver, z = file.replace(/\.[^.]*$/, '.zip'); if (!d) throw { code: 'unavailable' };
@@ -475,16 +475,23 @@ function askText(title, text, value) {
   return new Promise(ok => d.addEventListener('close', () => ok(d.returnValue === 'ok' ? i.value : null), { once: true }));
 }
 $('ask').querySelector('input').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); $('ask').close('ok'); } };
-function check() {
-  if (!img) return; const [first, ...rest] = checkLevel(rom, lv, img, fits, spriteName).map(a => t(...a)), close = el('button', { textContent: t('Fechar'), onclick: () => $('info').close() });
-  $('info').replaceChildren(el('h2', { textContent: t('Conferir fase {0}', hex(lv.number, 3)) }), el('p', { textContent: first }), el('ul', {}, ...rest.map(s => el('li', { textContent: s }))), el('div', { className: 'end' }, close)); $('info').showModal();
+function showList(title, [first, ...rest]) {
+  const close = el('button', { textContent: t('Fechar'), onclick: () => $('info').close() });
+  $('info').replaceChildren(el('h2', { textContent: title }), el('p', { textContent: first }), el('ul', {}, ...rest.map(s => el('li', { textContent: s }))), el('div', { className: 'end' }, close)); $('info').showModal();
+}
+function check() { if (img) showList(t('Conferir fase {0}', hex(lv.number, 3)), checkLevel(rom, lv, img, fits, spriteName).map(a => t(...a))); }
+async function transplantHack() {
+  const d = await chooseFile('.smc,.sfc,.zip,application/octet-stream,application/zip'); if (!d) return; commit(); toast('Transplantando... {0}%', 0); $('wait').hidden = false;
+  let r; try { r = await ask('transplant', rom.data, await asRom(d)); } finally { $('wait').hidden = true; }
+  await open(r.data, name, lv.number); touched = true; keepLater(); toast('Transplante feito. Salve a ROM para levar a mudança.');
+  const lines = r.report.map(([s, ...a]) => t(s, ...a.map(v => typeof v === 'string' ? t(v) : v))); if (lines.length > 1) lines[0] += ' ' + t('Não vieram ou mudaram:'); showList(t('Transplantar um hack de SNES (experimental)'), lines);
 }
 async function rename() {
   const old = rom.mapName(lv.number); if (!old) return toast('Esta fase não tem nome no mapa.');
   const now = await askText(t('Nome da fase no mapa'), t("Até 19 letras: A a Z, 1 a 7 e ! . - , ? # '"), old); if (now === null || now === old) return;
   rom.setMapName(lv.number, now); touched = true; keepLater(); fillLevels(); $('level').value = lv.number;
 }
-async function importLevel() { const d = await chooseFile('.sma2,application/octet-stream'); if (d) { const n = loadLevel(d, lv); edit(() => { lv = n; sel.clear(); }); } }
+async function importLevel() { const d = await chooseFile('.sma2,application/octet-stream'); if (d) { const n = loadLevel(d, lv); if (!hasTransplant(rom) && [...n.objects, ...n.objects2 || []].some(b => isDirect(b.num))) return toast('Esta fase tem blocos avulsos, que só funcionam numa ROM com transplante.'); edit(() => { lv = n; sel.clear(); }); } }
 async function exportImage() {
   if (!img) return; const c = el('canvas', { width: img.width, height: img.height }), g = c.getContext('2d'); g.drawImage(img.canvas, 0, 0); g.font = FONT; g.textAlign = 'center'; g.textBaseline = 'middle'; if (view.sprites) drawSprites(g);
   await saveFile(levelFile('.png'), new Uint8Array(await (await new Promise(ok => c.toBlob(ok))).arrayBuffer()));
@@ -507,9 +514,9 @@ function menu() {
   d.replaceChildren(el('div', { className: 'end', style: 'margin:0' }, el('button', { textContent: t('Fechar'), onclick: () => d.close() })),
     ...grid(t('Editar'), b(t('Selecionar tudo'), selectAll), b(t('Recortar'), () => { copy(); remove(); }), b(t('Copiar'), copy), b(t('Colar'), paste), b(t('Colocar por número'), insertByNumber), b(t('Trocar o número'), changeNumber),
       b(t('Trazer para a frente'), () => order(2)), b(t('Avançar'), () => order(1)), b(t('Recuar'), () => order(-1)), b(t('Enviar para trás'), () => order(-2)), b(tab === 's' ? t('Apagar todos os sprites') : t('Apagar todos os blocos'), removeAll)),
-    ...grid(t('Exibir'), box('grid', t('Grade')), box('sprites', t('Sprites')), box('codes', t('Números dos sprites')), box('marks', t('Entradas e saídas')), box('l1', t('Camada 1')), box('l2', t('Camada 2 / fundo')), box('screen', t('Tela do jogo'))),
+    ...grid(t('Exibir'), box('grid', t('Grade')), box('sprites', t('Sprites')), box('codes', t('Números dos sprites')), box('marks', t('Entradas e saídas')), box('l1', t('Camada 1')), box('l2', t('Camada 2 / fundo')), box('l3', t('Camada 3')), box('screen', t('Tela do jogo'))),
     ...grid(t('Fase'), b(t('Conferir fase'), check), b(t('Nome da fase no mapa'), rename), b(t('Exportar fase'), () => saveFile(levelFile('.sma2'), saveLevel(lv))), b(t('Importar fase'), importLevel), b(t('Salvar a imagem da fase'), exportImage)),
-    ...grid(t('ROM'), b(t('Mensagens do jogo'), messages), b(t('Criar patch IPS'), createIps), b(t('Aplicar patch IPS'), patchIps)),
+    ...grid(t('ROM'), b(t('Mensagens do jogo'), messages), b(t('Criar patch IPS'), createIps), b(t('Aplicar patch IPS'), patchIps), b(t('Transplantar um hack de SNES (experimental)'), transplantHack)),
     el('h3', { textContent: t('Idioma') + (t('Idioma') === 'Language' ? '' : ' (Language)') }), langBox()); d.showModal();
 }
 $('more').onclick = menu;
@@ -525,19 +532,32 @@ langBox(document.querySelector('.lang'));
 
 // ---------- teste: EmulatorJS (núcleo mGBA) num quadro próprio. O emulador vem da internet; a ROM não sai do aparelho. ----------
 const EMULATOR = 'https://cdn.emulatorjs.org/4.2.3/data/';
+let gameWatch;
 function play() {
   try { commit(); self.testFile = rom.testRom(lv.number); } catch (e) { return toast(tx(e)); }
+  startGame(false);
+}
+function startGame(silent) {
   keep(); stop(); self.testFailed = () => { closeGame(); toast('O emulador não carregou. O teste precisa de internet.'); };
   const f = el('iframe', { title: t('Emulador'), allow: 'autoplay; fullscreen; gamepad' });
   f.srcdoc = `<!DOCTYPE html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body,#game{margin:0;width:100%;height:100%;background:#000;overflow:hidden}</style><div id="game"></div><script>
 // aberta do disco, a página não pode ler controles USB e o emulador quebraria
 try{navigator.getGamepads()}catch(e){navigator.getGamepads=()=>[]}
+${silent ? `AudioContext=webkitAudioContext=undefined;{const raf=requestAnimationFrame.bind(self);let next=0;requestAnimationFrame=f=>raf(function go(t){if(t<next-1)return raf(go);next=Math.max(next+1000/60,t);f(t)})}` : ''}
 EJS_player='#game';EJS_core='mgba';EJS_gameUrl=new File([parent.testFile],'teste.gba');EJS_gameName='teste-sma2';EJS_pathtodata='${EMULATOR}';EJS_startOnLoaded=true;EJS_language='${lang}';EJS_volume=0.5;EJS_Buttons={saveState:false,loadState:false,quickSave:false,quickLoad:false,saveSavFiles:false,loadSavFiles:false,cheat:false,cacheManager:false,contextMenu:false,exitEmulation:false,screenRecord:false,screenshot:false,netplay:false};<\/script><script src="${EMULATOR}loader.js" onerror="parent.testFailed()"><\/script>`;
   f.onload = () => f.contentWindow.focus();
   $('gametext').textContent = $('level').selectedOptions[0].text + (matchMedia('(pointer:coarse)').matches ? '' : '. ' + t('Setas andam, Z pula, X corre, Enter pausa.'));
   $('game').append(f); $('game').hidden = false; $('app').inert = true;
+  // o emulador anda no ritmo do som: se o navegador não toca, ele para na tela branca do começo. Aí recomeça sem som, no ritmo da tela (60 por segundo)
+  let last = -1, still = 0; clearInterval(gameWatch); if (silent) return;
+  gameWatch = setInterval(() => {
+    const e = f.contentWindow && f.contentWindow.EJS_emulator, now = e && e.started && e.gameManager ? e.gameManager.getFrameNum() : -1;
+    if (now > 60) return clearInterval(gameWatch); if (now < 0 || e.paused || document.hidden) return;
+    still = now === last ? still + 1 : 0; last = now; if (still < 4) return;
+    clearInterval(gameWatch); f.remove(); startGame(true); toast('O navegador não liberou o som. O teste recomeçou sem ele.');
+  }, 500);
 }
-function closeGame() { const f = $('game').querySelector('iframe'); if (f) f.remove(); self.testFile = null; $('game').hidden = true; $('app').inert = false; $('play').focus(); }
+function closeGame() { clearInterval(gameWatch); const f = $('game').querySelector('iframe'); if (f) f.remove(); self.testFile = null; $('game').hidden = true; $('app').inert = false; $('play').focus(); }
 $('play').onclick = play; $('stopgame').onclick = closeGame;
 $('save').onclick = save; $('undo').onclick = () => travel(undo, redo); $('redo').onclick = () => travel(redo, undo); $('in').onclick = () => zoomBy(1); $('out').onclick = () => zoomBy(-1);
 $('level').onchange = e => { stop(); openLevel(+e.target.value); }; $('find').oninput = fill; $('layer').onchange = e => { layer2 = e.target.value === '1'; sel.clear(); drawTop(); tools(); }; $('fit').onchange = fill;

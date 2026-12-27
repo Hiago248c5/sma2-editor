@@ -13,6 +13,7 @@ namespace Sma2Editor
         public int[] Pixels;
         public ushort[] Tiles;                                   // Map16 da camada 1, por célula
         public List<int>[] Cells, Cells2;                        // por bloco de cada camada (sem contar saídas): y * colunas + x
+        public readonly HashSet<int> Used = new HashSet<int>();     // blocos 16x16 presentes nas duas camadas
         public int Columns { get { return Width / 16; } }
     }
 
@@ -65,10 +66,10 @@ namespace Sma2Editor
         }
 
         /// Monta a fase como está em edição (sem precisar gravar na ROM).
-        public LevelImage Render(Level lv, bool layer1, bool layer2)
+        public LevelImage Render(Level lv, bool layer1, bool layer2, bool layer3 = false)
         {
             Load(lv, new byte[] { lv.SpriteHeader, 0xFF });
-            return Run(layer1, layer2);
+            return Run(layer1, layer2, layer3);
         }
 
         /// Monta a fase com os bytes exatos que estão na ROM (usado nos testes).
@@ -102,7 +103,7 @@ namespace Sma2Editor
         }
 
         // Sempre sem sprites: não mudam os blocos, e alguns (bolha de lava sem lava embaixo) travam o jogo no carregamento.
-        LevelImage Run(bool layer1, bool layer2)
+        LevelImage Run(bool layer1, bool layer2, bool layer3 = false)
         {
             gba.Load(ready);
             gba.OnEwramWrite = a => { if (target != null && a >= 0x2800 && a < 0x5E00) target.Add(a); };
@@ -113,7 +114,7 @@ namespace Sma2Editor
                 gba.RunFrames(3);
             }
             finally { gba.OnEwramWrite = null; }
-            return Compose(layer1, layer2);
+            return Compose(layer1, layer2, layer3);
         }
 
         /// Um bloco sozinho, com os gráficos e cores de lv. null = não existe neste tileset.
@@ -139,12 +140,12 @@ namespace Sma2Editor
                 bool ext = (l1[p] & 0x60) == 0 && (l1[p + 1] & 0xF0) == 0;
                 if (ext && l1[p + 2] == 0) { p += 4; continue; }
                 if (!(ext && l1[p + 2] == 1)) d[p] = d.Count;
-                p += 3;
+                p += LevelObject.Length(l1[p], l1[p + 1], l1[p + 2]);
             }
             return d;
         }
 
-        LevelImage Compose(bool layer1, bool layer2)
+        LevelImage Compose(bool layer1, bool layer2, bool layer3)
         {
             uint s = gba.R32(StatePtr);
             int mode = gba.R16(s + 4), flags = gba.R16(s + 0x1E);
@@ -164,9 +165,13 @@ namespace Sma2Editor
             img.HasObjectLayer2 = !background && (mode >= 1 && mode <= 8 || mode == 0xF || mode == 0x1F);
             // com a camada 2 de blocos, a memória da fase é dividida ao meio
             int pages = img.Vertical ? 28 : 32; if (img.HasObjectLayer2) pages /= 2;
+            layer3 = layer3 && (gba.R16(G + 0x830) & 0x800) != 0 && (gba.R8(s + 0x10F3) != 0 || Transplant.OwnLayer3(rom, wanted) >= 0); int order = gba.R16(G + 0x83A) & 3;
+            if (layer3 && order == 3) DrawLayer3(img, pal, s);
             if (layer2 && background) DrawBackground(img, pal);
+            if (layer3 && order == 2) DrawLayer3(img, pal, s);
             if (layer2 && img.HasObjectLayer2) DrawMap(img, pal, mode, 0x080D9224, 0x080D9324, img.Vertical2, false, s, pages);
             DrawMap(img, pal, mode, 0x080D91A4, 0x080D92A4, img.Vertical, true, s, pages, layer1);
+            if (layer3 && order < 2) DrawLayer3(img, pal, s);
 
             img.Cells = CellsOf(img, touched, 0x080D91A4, img.Vertical, mode, pages);
             img.Cells2 = CellsOf(img, touched2, 0x080D9224, img.Vertical2, mode, pages);
@@ -193,6 +198,11 @@ namespace Sma2Editor
         internal static int Color(int v) { return 255 << 24 | (v & 31) * 255 / 31 << 16 | (v >> 5 & 31) * 255 / 31 << 8 | (v >> 10 & 31) * 255 / 31; }
 
         internal Gba Machine { get { return gba; } }
+
+        /// Os 4 tiles 8x8 de um bloco, na fase montada por último.
+        internal IEnumerable<int> Words(int tile) { uint def = gba.R32(gba.R32(StatePtr) + 0xE8 + (uint)tile * 4); return Enumerable.Range(0, 4).Select(q => (int)gba.R16(def + (uint)q * 2)).ToArray(); }
+        /// Os tiles 8x8 da imagem de fundo montada por último.
+        internal IEnumerable<int> BackWords() { return Enumerable.Range(0, 0x1000).Select(i => (int)gba.R16(0x0600C000 + (uint)i * 2)).ToArray(); }
 
         /// Fase vazia com os gráficos e cores de lv, parada logo antes de o jogo criar os sprites.
         internal Gba.State PrepareScene(Level lv)
@@ -231,6 +241,7 @@ namespace Sma2Editor
                     int x = vertical ? (c & 15) + (c >> 8) * 16 : n * 16 + (c & 15), y = vertical ? n * 16 + (c >> 4 & 15) : c >> 4;
                     if (x * 16 >= img.Width || y * 16 >= img.Height) continue;
                     if (store) img.Tiles[y * img.Columns + x] = (ushort)t;
+                    img.Used.Add(t);
                     if (!draw) continue;
                     // os canos coloridos (133-139) trocam de cor a cada tela
                     uint def = t >= 0x133 && t <= 0x139 ? gba.R32(0x080D9808 + (uint)(n & 3) * 4) + (uint)(t - 0x133) * 8 : gba.R32(s + 0xE8 + (uint)t * 4);
@@ -241,20 +252,42 @@ namespace Sma2Editor
 
         void DrawBackground(LevelImage img, int[] pal)
         {
+            bool own = Transplant.HasOwnPicture(rom, wanted);      // imagem do hack: só existe na memória de vídeo
             for (int y = 0; y < img.Height / 16; y++)
                 for (int x = 0; x < img.Columns; x++)
                 {
-                    uint o = (uint)((x & 16) / 16 * 0x1B0 + y % 27 * 16 + (x & 15));
-                    int t = gba.R8(0x02001800 + o) | gba.R8(0x02001C00 + o) << 8;
-                    DrawBlock(img, pal, x * 16, y * 16, 0x080E0B58 + (uint)t * 8);
+                    uint k = (uint)((x & 16) / 16 * 0x1B0 + y % 27 * 16 + (x & 15));
+                    if (!own) { DrawBlock(img, pal, x * 16, y * 16, 0x080E0B58 + (uint)(gba.R8(0x02001800 + k) | gba.R8(0x02001C00 + k) << 8) * 8); continue; }
+                    int row = y % 27; uint o = (uint)((row < 16 ? 0xC000 : 0xD000) + (x & 16) / 16 * 0x800 + (row & 15) * 128 + (x & 15) * 4);
+                    DrawBlock(img, pal, x * 16, y * 16, new[] { gba.R16(0x06000000 + o), gba.R16(0x06000040 + o), gba.R16(0x06000002 + o), gba.R16(0x06000042 + o) });
                 }
         }
 
-        void DrawBlock(LevelImage img, int[] pal, int x, int y, uint def)
+        /// Camada 3 na posição em que aparece quando a fase começa. Na tela do jogo ela rola em outra velocidade.
+        void DrawLayer3(LevelImage img, int[] pal, uint s)
+        {
+            bool own = gba.R8(s + 0x10F3) == 0, clear = (gba.R16(G + 0x842) & 0xC8) == 0x48; int left = gba.R16(G + 0x8D4) - (own ? gba.R16(G + 0x8C4) : 0), top = gba.R16(G + 0x8D8) - (own ? gba.R16(G + 0x8C8) : 0xF8), a = gba.R8(G + 0x895), b = gba.R8(G + 0x896);
+            bool tide = !own && gba.R8(s + 0x10F3) < 3; int above = -((top + 256 & 511) - 256);
+            for (int y = 0; y < img.Height; y++)
+            {
+                int row = y + top & 511, e = 0; if (tide && y < above) continue;      // a água não dá a volta no mapa
+                for (int x = 0; x < img.Width; x++)
+                {
+                    int col = x + left & 511; if (row < 16 && col < 256) continue;      // placar
+                    if (x == 0 || (col & 7) == 0) e = gba.R16(0x0600E000 + (uint)((row >> 8) * 0x1000 + (col >> 8) * 0x800 + (row >> 3 & 31) * 64 + (col >> 3 & 31) * 2));
+                    int k = (e & 0x400) != 0 ? 7 - (col & 7) : col & 7, j = (e & 0x800) != 0 ? 7 - (row & 7) : row & 7, v = gba.Vram[0x4000 + (e & 0x3FF) * 32 + j * 4 + (k >> 1)] >> (k & 1) * 4 & 15; if (v == 0) continue;
+                    int at = y * img.Width + x, c = pal[(e >> 12) * 16 + v]; img.Pixels[at] = clear ? Mix(c, img.Pixels[at], a, b) : c;
+                }
+            }
+        }
+        static int Mix(int p, int q, int a, int b) { int o = 255 << 24; for (int i = 0; i < 24; i += 8) o |= Math.Min(255, ((p >> i & 255) * Math.Min(a, 16) + (q >> i & 255) * Math.Min(b, 16)) / 16) << i; return o; }
+
+        void DrawBlock(LevelImage img, int[] pal, int x, int y, uint def) { DrawBlock(img, pal, x, y, new[] { gba.R16(def), gba.R16(def + 2), gba.R16(def + 4), gba.R16(def + 6) }); }
+        void DrawBlock(LevelImage img, int[] pal, int x, int y, ushort[] words)
         {
             for (int q = 0; q < 4; q++)
             {
-                int e = gba.R16(def + (uint)q * 2), ox = x + (q >> 1) * 8, oy = y + (q & 1) * 8, bank = (e >> 12) * 16;
+                int e = words[q], ox = x + (q >> 1) * 8, oy = y + (q & 1) * 8, bank = (e >> 12) * 16;
                 int fx = (e & 0x400) != 0 ? 7 : 0, fy = (e & 0x800) != 0 ? 7 : 0, src = (e & 0x3FF) * 32;
                 for (int j = 0; j < 8; j++)
                 {

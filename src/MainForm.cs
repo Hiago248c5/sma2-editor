@@ -49,7 +49,7 @@ namespace Sma2Editor
         bool clipboardVertical;
         RomFile rom; LevelRenderer renderer; Level level; ArtWorker art; volatile bool artReady;
         string[] names = new string[RomFile.Levels]; readonly Dictionary<int, HashSet<int>> spriteSets = new Dictionary<int, HashSet<int>>();
-        public bool Restart; string path, emulator; bool fileDirty, levelDirty, loading, backedUp, layer1 = true, layer2 = true;
+        public bool Restart; string path, emulator; bool fileDirty, levelDirty, loading, backedUp, layer1 = true, layer2 = true, layer3 = true; string noLayer3;
 
         static string T(string s, params object[] a) { return Lang.T(s, a); }
         static ListBox NewList() { return new ListBox { Dock = DockStyle.Fill, IntegralHeight = false, DrawMode = DrawMode.OwnerDrawFixed, ItemHeight = 38 }; }
@@ -98,6 +98,7 @@ namespace Sma2Editor
             Add(file, "Salvar a &imagem da fase...", Keys.None, ExportImage);
             Add(file, "Criar &patch IPS...", Keys.None, CreateIps);
             Add(file, "Aplicar pa&tch IPS...", Keys.None, ApplyIps);
+            Add(file, "Transplantar um &hack de SNES (experimental)...", Keys.None, TransplantHack);
             file.DropDownItems.Add(new ToolStripSeparator());
             Add(file, "Sai&r", Keys.None, Close);
             var edit = NewMenu(menu, "&Editar");
@@ -122,6 +123,7 @@ namespace Sma2Editor
             Check(view, "&Entradas e saídas", Keys.None, true, v => { canvas.ShowMarks = v; canvas.Invalidate(); });
             Check(view, "Camada &1", Keys.None, true, v => { layer1 = v; Rebuild(); });
             Check(view, "Camada &2 / fundo", Keys.None, true, v => { layer2 = v; Rebuild(); });
+            Check(view, "Camada &3", Keys.None, true, v => { layer3 = v; Rebuild(); });
             Check(view, "&Tela do jogo", Keys.F3, false, v => { canvas.ShowScreen = v; canvas.Invalidate(); });
             Check(view, "&Números dos sprites", Keys.None, false, v => { canvas.ShowCodes = v; canvas.Invalidate(); });
             Add(view, "&Aumentar zoom\tCtrl + roda", Keys.Control | Keys.Oemplus, () => canvas.Zoom++);
@@ -344,6 +346,7 @@ namespace Sma2Editor
                 var f = fields[k]; bool show = f.Name != "Número de telas" && f.Name != "Tempo" && f.Name != "Música" && f.Name != "Sprites boiam na água"; string ex; f.Box.Items.Clear();
                 for (int v = 0; v < f.Options.Length; v++)
                     f.Box.Items.Add(new Choice { Value = v, Text = show ? (v + (f.Options[v] == "" ? "" : " - " + f.Options[v]) + (example[k].TryGetValue(v, out ex) ? "   " + T("(ex.: {0})", ex) : "   " + T("(o jogo não usa)"))) : f.Options[v] });
+                if (f.Name == "Camada 3") noLayer3 = f.Box.Items[0].ToString();
             }
             for (int i = 0; i < RomFile.Levels; i++) levelList.Items[i] = i.ToString("X3") + "  " + names[i];
             loading = false;
@@ -477,7 +480,7 @@ namespace Sma2Editor
             if (rom == null || !CommitLevel()) return;
             try
             {
-                var lv = rom.Read(number); var img = renderer.Render(lv, layer1, layer2);
+                var lv = rom.Read(number); var img = renderer.Render(lv, layer1, layer2, layer3);
                 level = lv; undo.Clear(); redo.Clear(); canvas.Selected.Clear(); canvas.Level = lv; canvas.SetImage(img);
                 if (canvas.Mode == EditMode.Blocks2) { canvas.Mode = EditMode.Blocks; layerBox.SelectedIndex = 0; }
                 canvas.AutoScrollPosition = new Point(0, img.Vertical ? 0 : 10000);
@@ -488,7 +491,8 @@ namespace Sma2Editor
         }
         void AfterLoad()
         {
-            loading = true;
+            loading = true; var three = fields.First(f => f.Name == "Camada 3").Box; string first = Transplant.OwnLayer3(rom, level.Number) < 0 ? noLayer3 : "0 - " + T("Imagem do hack");
+            if (three.Items[0].ToString() != first) three.Items[0] = new Choice { Value = 0, Text = first };
             foreach (var f in fields) { int v = f.Get(level); f.Box.SelectedIndex = v < f.Box.Items.Count ? v : -1; }
             levelList.SelectedIndex = level.Number; loading = false;
             levelBox.Text = level.Number.ToString("X3"); FillMarks(); ShowSelection(); UpdateTitle();
@@ -498,7 +502,7 @@ namespace Sma2Editor
         void Rebuild()
         {
             if (level == null) return;
-            try { canvas.SetImage(renderer.Render(level, layer1, layer2)); ShowSelection(); UpdateTitle(); }
+            try { canvas.SetImage(renderer.Render(level, layer1, layer2, layer3)); ShowSelection(); UpdateTitle(); }
             catch (Exception e)
             {
                 if (undo.Count == 0) { Warn(e.Message); return; }
@@ -525,7 +529,7 @@ namespace Sma2Editor
         {
             level = s.Clone(); canvas.Level = level; canvas.Selected.Clear();
             if (canvas.Mode == EditMode.Blocks2 && level.Objects2 == null) { canvas.Mode = EditMode.Blocks; loading = true; layerBox.SelectedIndex = 0; loading = false; }
-            canvas.SetImage(renderer.Render(level, layer1, layer2)); AfterLoad(); FillLists();
+            canvas.SetImage(renderer.Render(level, layer1, layer2, layer3)); AfterLoad(); FillLists();
         }
 
         /// Passa a fase aberta para a ROM em memória. O arquivo só muda ao salvar.
@@ -656,7 +660,7 @@ namespace Sma2Editor
             if (b != null)
             {
                 // tipos especiais 00 e 01 são saída e salto de tela, não blocos
-                if (!Hex(sizeBox.Text, 0xFF, out v) || !Hex(numBox.Text, 0x3F, out n) || n == 0 && v < 2) { ShowSelection(); return; }
+                if (!Hex(sizeBox.Text, 0xFF, out v) || !Hex(numBox.Text, 0x3F, out n) || n == 0 && v < 2 || LevelObject.IsDirect(n) && n != b.Num) { ShowSelection(); return; }
                 if (v == b.Size && n == b.Num) return;
                 PushUndo(); b.Size = v; b.Num = n;
             }
@@ -741,7 +745,7 @@ namespace Sma2Editor
         {
             if (level == null) return;
             string f = AskFile(new OpenFileDialog(), "Fase do SMA2", "*.sma2"); if (f == null) return;
-            Try("A fase não foi importada.", () => { var lv = LevelFile.Load(File.ReadAllBytes(f), level); PushUndo(); level = lv; canvas.Level = lv; canvas.Selected.Clear(); if (canvas.Mode == EditMode.Blocks2) { canvas.Mode = EditMode.Blocks; layerBox.SelectedIndex = 0; } Rebuild(); AfterLoad(); FillLists(); });
+            Try("A fase não foi importada.", () => { var lv = LevelFile.Load(File.ReadAllBytes(f), level); if (!Transplant.IsIn(rom) && lv.Objects.Concat(lv.Objects2 ?? new List<LevelObject>()).Any(b => LevelObject.IsDirect(b.Num))) throw new InvalidDataException(T("Esta fase tem blocos avulsos, que só funcionam numa ROM com transplante.")); PushUndo(); level = lv; canvas.Level = lv; canvas.Selected.Clear(); if (canvas.Mode == EditMode.Blocks2) { canvas.Mode = EditMode.Blocks; layerBox.SelectedIndex = 0; } Rebuild(); AfterLoad(); FillLists(); });
         }
         void ExportImage()
         {
@@ -762,6 +766,19 @@ namespace Sma2Editor
             if (rom == null || !AskSave()) return;
             string f = AskFile(new OpenFileDialog(), "Patch IPS", "*.ips"); if (f == null) return;
             Try("O patch não foi aplicado.", () => { if (Use(new RomFile(Ips.Apply(rom.Data, File.ReadAllBytes(f))), path, level.Number)) { fileDirty = true; UpdateTitle(); status.Text = T("Patch aplicado. A ROM no disco só muda quando você salvar."); } });
+        }
+        void TransplantHack()
+        {
+            if (rom == null || !AskSave()) return;
+            string f = AskFile(new OpenFileDialog(), "ROM de SNES", "*.smc;*.sfc"); if (f == null) return;
+            Try("O transplante não foi feito.", () =>
+            {
+                var target = new RomFile((byte[])rom.Data.Clone()); List<string> r; UseWaitCursor = true;
+                try { r = Transplant.Run(target, File.ReadAllBytes(f), p => { status.Text = T("Transplantando... {0}%", p); status.GetCurrentParent().Refresh(); }); } finally { UseWaitCursor = false; }
+                if (!Use(target, path, level.Number)) return;
+                fileDirty = true; UpdateTitle(); status.Text = T("Transplante feito. A ROM no disco só muda quando você salvar.");
+                MessageBox.Show(this, r[0] + (r.Count == 1 ? "" : "\n\n" + T("Não vieram ou mudaram:") + "\n" + string.Join("\n", r.Skip(1).Take(25))), T("Transplantar um hack de SNES (experimental)"), MessageBoxButtons.OK, MessageBoxIcon.Information);
+            });
         }
         void CheckLevel()
         {
@@ -790,7 +807,7 @@ namespace Sma2Editor
             if (tabs.SelectedIndex > 1) tabs.SelectedIndex = 0; bool sprite = tabs.SelectedIndex == 1;
             string t = Ask("Colocar por número", sprite ? "Número do sprite, em hexadecimal (00 a FE)" : "Número e tamanho do bloco, em hexadecimal (ex.: 14 2F)", ""); if (t == null) return;
             var p = t.Split(new[] { ' ', ',' }, StringSplitOptions.RemoveEmptyEntries); int n = 0, size = 0x11;
-            if (p.Length < 1 || p.Length > (sprite ? 1 : 2) || !Hex(p[0], sprite ? 0xFE : 0x3F, out n) || p.Length == 2 && !Hex(p[1], 0xFF, out size) || !sprite && n == 0 && size < 2) { Warn("Esse número não vale."); return; }
+            if (p.Length < 1 || p.Length > (sprite ? 1 : 2) || !Hex(p[0], sprite ? 0xFE : 0x3F, out n) || p.Length == 2 && !Hex(p[1], 0xFF, out size) || !sprite && (n == 0 && size < 2 || LevelObject.IsDirect(n))) { Warn("Esse número não vale."); return; }
             // no meio da parte visível
             int z = 16 * canvas.Zoom; var cell = new Point(Math.Min(canvas.Image.Columns - 1, (canvas.ClientSize.Width / 2 - canvas.AutoScrollPosition.X) / z), Math.Min(canvas.Image.Height / 16 - 1, (canvas.ClientSize.Height / 2 - canvas.AutoScrollPosition.Y) / z));
             PushUndo(); SetPlacing(false); canvas.Selected.Clear();

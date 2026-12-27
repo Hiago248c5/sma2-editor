@@ -71,6 +71,7 @@ E&xibir	&View	&Ver
 &Entradas e saídas	&Entrances and exits	&Entradas y salidas
 Camada &1	Layer &1	Capa &1
 Camada &2 / fundo	Layer &2 / background	Capa &2 / fondo
+Camada &3	Layer &3	Capa &3
 &Tela do jogo	Game s&creen	&Pantalla del juego
 &Números dos sprites	Sprite &numbers	&Números de los sprites
 &Aumentar zoom	Zoom &in	&Aumentar zoom
@@ -690,6 +691,7 @@ Idioma	Language	Idioma
 Automático (o do navegador)	Automatic (browser language)	Automático (el del navegador)
 Este navegador não deixa guardar o idioma.	This browser does not allow storing the language.	Este navegador no permite guardar el idioma.
 O emulador não carregou. O teste precisa de internet.	The emulator did not load. Testing needs internet.	El emulador no cargó. La prueba necesita internet.
+O navegador não liberou o som. O teste recomeçou sem ele.	The browser did not allow sound. The test restarted without it.	El navegador no permitió el sonido. La prueba se reinició sin él.
 Setas andam, Z pula, X corre, Enter pausa.	Arrows move, Z jumps, X runs, Enter pauses.	Las flechas mueven, Z salta, X corre, Enter pausa.
 Abra a sua ROM do Super Mario Advance 2, versão USA. O arquivo fica só neste aparelho, e o original não muda.	Open your Super Mario Advance 2 ROM, USA version. The file stays only on this device, and the original does not change.	Abre tu ROM de Super Mario Advance 2, versión USA. El archivo se queda solo en este dispositivo y el original no cambia.
 Abrir ROM	Open ROM	Abrir ROM
@@ -712,3 +714,38 @@ Camada	Layer	Capa
 Mensagem	Message	Mensaje
 Texto da mensagem	Message text	Texto del mensaje
 Teste da fase	Level test	Prueba del nivel
+Transplantar um &hack de SNES (experimental)...	Transplant a SNES &hack (experimental)...	Trasplantar un &hack de SNES (experimental)...
+Transplantar um hack de SNES (experimental)	Transplant a SNES hack (experimental)	Trasplantar un hack de SNES (experimental)
+ROM de SNES	SNES ROM	ROM de SNES
+O transplante não foi feito.	The transplant was not done.	El trasplante no se hizo.
+Transplantando... {0}%	Transplanting... {0}%	Trasplantando... {0}%
+Transplante feito. A ROM no disco só muda quando você salvar.	Transplant done. The ROM on disk only changes when you save.	Trasplante hecho. La ROM en el disco solo cambia cuando guardas.
+Não vieram ou mudaram:	Left out or changed:	No vinieron o cambiaron:
+Bloco avulso, trazido pelo transplante	Direct tile, brought by the transplant	Bloque suelto, traído por el trasplante
+Este arquivo não é uma ROM de Super Mario World (SNES, versão USA) nem um hack dela.	This file is not a Super Mario World ROM (SNES, USA version) or a hack of it.	Este archivo no es una ROM de Super Mario World (SNES, versión USA) ni un hack de ella.
+Fase {0}: sem os blocos customizados; o jogo não montou a fase.	Level {0}: without its custom blocks; the game could not build the level.	Nivel {0}: sin los bloques personalizados; el juego no pudo montar el nivel.
+Fase {0}: {1}	Level {0}: {1}	Nivel {0}: {1}
+O hack aponta para fora do arquivo.	The hack points outside the file.	El hack apunta fuera del archivo.
+Trazidos: {0} fases, {1} nomes, {2} mensagens, {3} tiles, {4} cores, {5} tiles do Mario e {6} imagens de camada 3.	Brought in: {0} levels, {1} names, {2} messages, {3} tiles, {4} colors, {5} Mario tiles and {6} layer 3 images.	Traídos: {0} niveles, {1} nombres, {2} mensajes, {3} tiles, {4} colores, {5} tiles de Mario y {6} imágenes de capa 3.
+Arquivos de gráficos que não consegui abrir: {0}.	Graphics files that could not be opened: {0}.	Archivos de gráficos que no se pudieron abrir: {0}.
+ASM do hack que roda dentro do GBA: {0} blocos, {1} sprites, {2} blocos condicionais e {3} partes do SMW alteradas.	Hack ASM that runs inside the GBA: {0} blocks, {1} sprites, {2} conditional blocks and {3} changed parts of SMW.	ASM del hack que corre dentro de la GBA: {0} bloques, {1} sprites, {2} bloques condicionales y {3} partes de SMW cambiadas.
+Blocos com ASM que ficaram sem efeito, por falta de lugar: {0}.	Blocks with ASM left without effect, for lack of room: {0}.	Bloques con ASM que quedaron sin efecto, por falta de lugar: {0}.
+Patches em partes do SMW que não têm lugar no SMA2: {0}.	Patches to parts of SMW that have no place in SMA2: {0}.	Parches en partes de SMW que no tienen lugar en SMA2: {0}.
+Blocos condicionais (dependem de ASM): {0}.	Conditional blocks (they need ASM): {0}.	Bloques condicionales (dependen de ASM): {0}.
+Blocos customizados que ficaram com o desenho de um bloco do jogo: {0}.	Custom blocks that kept the look of a game block: {0}.	Bloques personalizados que quedaron con el dibujo de un bloque del juego: {0}.
+Blocos fora do tamanho de fase que o GBA aceita: {0}.	Blocks outside the level size the GBA accepts: {0}.	Bloques fuera del tamaño de nivel que acepta la GBA: {0}.
+Entradas secundárias que levam à outra metade das fases (000-0FF e 100-1FF): {0}.	Secondary entrances that lead to the other half of the levels (000-0FF and 100-1FF): {0}.	Entradas secundarias que llevan a la otra mitad de los niveles (000-0FF y 100-1FF): {0}.
+Fundos que não consegui ler: {0}.	Backgrounds that could not be read: {0}.	Fondos que no se pudieron leer: {0}.
+Imagens de camada 3 que não vieram: {0}.	Layer 3 images that did not come over: {0}.	Imágenes de capa 3 que no vinieron: {0}.
+Partes da camada 3 que não couberam: {0}.	Layer 3 parts that did not fit: {0}.	Partes de la capa 3 que no cupieron: {0}.
+Imagem do hack	Image from the hack	Imagen del hack
+Mensagens que o GBA não aceita: {0}.	Messages the GBA does not accept: {0}.	Mensajes que la GBA no acepta: {0}.
+Nomes que o mapa do GBA não aceita: {0}.	Names the GBA map does not accept: {0}.	Nombres que el mapa de la GBA no acepta: {0}.
+Objetos customizados (dependem de ASM): {0}.	Custom objects (they need ASM): {0}.	Objetos personalizados (dependen de ASM): {0}.
+Saídas que levam à outra metade das fases (000-0FF e 100-1FF): {0}.	Exits that lead to the other half of the levels (000-0FF and 100-1FF): {0}.	Salidas que llevan a la otra mitad de los niveles (000-0FF y 100-1FF): {0}.
+Saídas sem entrada secundária livre: {0}.	Exits with no free secondary entrance: {0}.	Salidas sin entrada secundaria libre: {0}.
+Sprites customizados (dependem de ASM): {0}.	Custom sprites (they need ASM): {0}.	Sprites personalizados (dependen de ASM): {0}.
+Sprites fora do tamanho de fase que o GBA aceita: {0}.	Sprites outside the level size the GBA accepts: {0}.	Sprites fuera del tamaño de nivel que acepta la GBA: {0}.
+Tiles 8x8 dos arquivos BG2 e BG3 que não couberam: {0}.	8x8 tiles from the BG2 and BG3 files that did not fit: {0}.	Tiles 8x8 de los archivos BG2 y BG3 que no cupieron: {0}.
+Esta fase tem blocos avulsos, que só funcionam numa ROM com transplante.	This level has direct tiles, which only work in a ROM with a transplant.	Este nivel tiene bloques sueltos, que solo funcionan en una ROM con trasplante.
+Transplante feito. Salve a ROM para levar a mudança.	Transplant done. Save the ROM to take the change with you.	Trasplante hecho. Guarda la ROM para llevarte el cambio.

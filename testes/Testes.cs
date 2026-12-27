@@ -1,4 +1,4 @@
-// Testes do núcleo. Uso: testar.cmd "caminho\da\rom.gba" [primeira] [ultima]   ou   testar.cmd "rom.gba" jogo
+﻿// Testes do núcleo. Uso: testar.cmd "caminho\da\rom.gba" [primeira] [ultima]   ou   testar.cmd "rom.gba" jogo   ou   testar.cmd "rom.gba" transplante "hack.smc"
 // Não grava nada no disco: trabalha só em memória.
 using System;
 using System.Collections.Generic;
@@ -14,9 +14,10 @@ static class Testes
     static int Main(string[] a)
     {
         var dados = File.ReadAllBytes(a[0]);
+        if (a.Length > 2 && a[1] == "transplante") { Transplantes(dados, a[2]); Console.WriteLine(falhas == 0 ? "Tudo certo (transplante)" : falhas + " falha(s)"); return falhas == 0 ? 0 : 1; }
         int de = a.Length > 1 && a[1] != "jogo" ? int.Parse(a[1]) : 0, ate = a.Length > 2 ? int.Parse(a[2]) : RomFile.Levels;
         if (a.Length > 1 && a[1] == "jogo") { Jogo(dados); Console.WriteLine(falhas == 0 ? "Tudo certo (jogo)" : falhas + " falha(s)"); return falhas == 0 ? 0 : 1; }
-        if (de == 0) { Ferramentas(dados); Gravacao(dados); }
+        if (de == 0) { Ferramentas(dados); Gravacao(dados); Transplantes(dados, null); }
         Varredura(dados, de, ate);
         Console.WriteLine(falhas == 0 ? "Tudo certo (" + de + " a " + (ate - 1) + ")" : falhas + " falha(s)");
         return falhas == 0 ? 0 : 1;
@@ -31,7 +32,7 @@ static class Testes
             string n = "fase " + i.ToString("X3") + " ";
             var lv = rom.Read(i); var bytes = lv.ObjectBytes(); var img = r.Render(lv, true, true);
             var vistos = new List<int>();
-            for (int p = Level.HeaderSize; bytes[p] != 0xFF; ) { vistos.Add(p); p += (bytes[p] & 0x60) == 0 && (bytes[p + 1] & 0xF0) == 0 && bytes[p + 2] == 0 ? 4 : 3; }
+            for (int p = Level.HeaderSize; bytes[p] != 0xFF; ) { vistos.Add(p); p += LevelObject.Length(bytes[p], bytes[p + 1], bytes[p + 2]); }
             Ok(vistos.SequenceEqual(r.SeenOffsets), n + "leitura igual à do jogo");
             if (!rom.RawObjects(i).SequenceEqual(bytes)) Ok(r.RenderRaw(i).Pixels.SequenceEqual(img.Pixels), n + "regravada igual");
             var sp = lv.SpriteBytes(); var lv2 = Level.Parse(i, bytes, sp);
@@ -101,6 +102,15 @@ static class Testes
         int fim0 = Fim(rom.Data);
         for (int i = 0; i < 60; i++) { lv.Objects.Add(new LevelObject { Screen = 1, X = 5, Y = 5, Num = 5, Size = 0 }); rom.Write(lv); }
         Ok(Fim(rom.Data) - fim0 < 2000 && rom.Data.Length == dados.Length, "espaço reaproveitado");
+
+        // muitas fases crescendo e encolhendo: a sobra de um bloco velho não pode esconder um bloco em uso
+        var sorte = new Random(1); var gravadas = new Dictionary<int, byte[]>(); var vai = new RomFile((byte[])dados.Clone()); bool intactas = true;
+        for (int i = 0; i < 300; i++)
+        {
+            var f = vai.Read(sorte.Next(0x20)); f.Objects = Enumerable.Range(0, sorte.Next(120)).Select(k => new LevelObject { Screen = k / 8, X = k % 16, Y = sorte.Next(1, 25), Num = 5, Size = 0 }).ToList();
+            vai.Write(f); gravadas[f.Number] = f.ObjectBytes(); intactas &= gravadas.All(e => vai.RawObjects(e.Key).SequenceEqual(e.Value));
+        }
+        Ok(intactas, "gravar uma fase não estraga as outras já gravadas");
 
         // fases que dividem os mesmos dados: mudar uma não muda a outra
         var grupo = Enumerable.Range(0, RomFile.Levels).GroupBy(i => rom.Ptr(rom.L1Table + i * 4)).First(q => q.Count() > 1).Take(2).ToArray();
@@ -173,6 +183,74 @@ static class Testes
         int livre = cai(1), preso = cai(2); Console.WriteLine("queda: sem colisão " + livre + ", com colisão " + preso); Ok(livre > preso + 32, "colisão da camada 2");
         r.SetBackground(a, 3); r.Write(a); Ok(r.Read(0x105).Objects2 == null && r.Read(0x105).Background == 3, "volta para imagem"); Abrir(r, 0x105, "imagem de fundo");
         foreach (int n in new[] { 0x013, 0x1CB, 0x02A }) Abrir(new RomFile((byte[])dados.Clone()), n, "fase " + n.ToString("X3"));
+    }
+    // Transplante: dados errados, e as listas do SNES -> GBA. Com "transplante <hack.smc>" confere também um hack de verdade.
+    static void Transplantes(byte[] dados, string hack)
+    {
+        foreach (var ruim in new[] { new byte[0], new byte[0x80000], (byte[])dados.Clone() })
+        {
+            var rom = new RomFile((byte[])dados.Clone()); try { Transplant.Run(rom, ruim, null); Ok(false, "recusa o que não é SMW"); } catch (InvalidDataException) { } Ok(rom.Data.SequenceEqual(dados), "ROM intacta depois da recusa");
+        }
+        Asm(dados);
+        if (hack == null) { Console.WriteLine("transplante: sem hack para conferir"); return; }
+        var r = new RomFile((byte[])dados.Clone()); var bytes = File.ReadAllBytes(hack); foreach (string s in Transplant.Run(r, bytes, null)) Console.WriteLine("  " + s);
+        var fases = Enumerable.Range(0, RomFile.Levels).ToArray(); var um = fases.Select(i => r.Read(i).Fingerprint()).ToArray(); int tamanho = r.Data.Length; Transplant.Run(r, bytes, null);
+        Ok(fases.All(i => r.Read(i).Fingerprint().SequenceEqual(um[i])) && r.Data.Length <= tamanho * 2, "transplantar de novo dá as mesmas fases");
+        foreach (int n in fases.Where(i => Transplant.OwnLayer3(r, i) >= 0).Take(4)) Camada3(r, n);
+        if (r.U32(0x6D1A4) == 0x47184B00) AsmDoHack(r);
+        foreach (int n in fases) { var lv = r.Read(n); Ok(LevelFile.Load(LevelFile.Save(lv), r.Read(n)).Fingerprint().SequenceEqual(lv.Fingerprint()), "arquivo da fase transplantada " + n.ToString("X3")); }
+    }
+    const uint Estado = 0x03002BC6, Sombra = 0x02016000, Vez = 0x02036000 + 200 + 16;         // memória do SNES e o que o código por fase guarda (asm/defs.h)
+    static Gba Entrar(RomFile r, int n, bool semCena)
+    {
+        var rom = new RomFile((byte[])r.Data.Clone()); if (semCena) { var lv = rom.Read(n); lv.Main[4] |= 0x80; rom.Write(lv); }
+        var g = new Gba(rom.TestRom(n)); for (int f = 0; f < 900 && g.R8(Estado) != 0x24; f++) g.RunFrames(1); return g;
+    }
+    // O processador 65816: um programa de mentira, chamado a cada quadro, deixa os resultados na memória do SNES.
+    static void Asm(byte[] dados)
+    {
+        var falso = new byte[0x100000]; Action<int, string> por = (p, s) => { var b = s.Split(' ').Select(v => Convert.ToByte(v, 16)).ToArray(); b.CopyTo(falso, p); };
+        por(0x7FD5, "20"); por(0x2D90D, "B9 00 F0"); por(0x2D96B, "BF 50 D7 05"); por(0x1322, "5C 00 80 10");       // o que o editor confere e 009322: JML $108000
+        por(0x80000, "C2 30 A9 34 12 18 69 11 11 8F 00 00 7F F8 A9 99 09 18 69 01 00 D8 8F 02 00 7F " +                 // soma de 16 bits e soma decimal
+            "A2 00 80 A0 10 00 A9 03 00 54 7F 10 4B AB E2 20 A9 07 8D 02 42 A9 09 8D 03 42 C2 20 AD 16 42 8F 04 00 7F " +  // cópia de bloco e multiplicação
+            "A0 02 00 B9 00 80 8F 06 00 7F A2 05 00 CA D0 FD 8A 8F 08 00 7F F4 CD AB 68 8F 0A 00 7F 22 00 90 10 5C DA A1 00");  // índice, laço, pilha e sub-rotina
+        por(0x81000, "E2 20 A9 80 38 E9 01 08 68 29 FB 8F 0C 00 7F 8F 7B 83 7F C2 20 6B");                                      // sinais depois da subtração
+        foreach (bool cancela in new[] { false, true })
+        {
+            falso[0x760A] = (byte)(cancela ? 0x6B : 0);                                         // 00F60A, morte do Mario: RTL = o hack não deixa morrer; 00 = não roda e vale a do SMA2
+            var r = new RomFile((byte[])dados.Clone()); SnesCode.Install(r, new SnesRom(falso)); var g = Entrar(r, 0x105, false); g.RunFrames(5);
+            string saiu = string.Join(" ", Enumerable.Range(0, 13).Concat(Enumerable.Range(16, 4)).Select(i => g.R8(Sombra + 0x10000 + (uint)i).ToString("X2")));
+            Ok(saiu == "45 23 00 10 3F 00 A9 34 00 00 CD AB 61 C2 30 A9 34", "processador 65816: " + saiu); Ok(g.R8(Sombra + 0x1837B) == 0, "a fila de textos do SMW se esvazia a cada quadro");
+            g.W8(0x03003FD5, 3); bool morreu = false; for (int q = 0; q < 60; q++) { g.RunFrames(1); morreu |= g.R8(0x03003FA0) == 9; } Ok(morreu != cancela, "rotina de morte do hack" + (cancela ? " cancelada" : ""));
+        }
+    }
+    // Fases com ASM de um hack de verdade: o jogo não trava (este emulador conta o tempo por alto, daí a folga) e os blocos condicionais obedecem ao sinal.
+    static void AsmDoHack(RomFile r)
+    {
+        int cfg = SnesCode.Config(r); Func<int, int, int> tabela = (k, n) => { int p = r.Ptr(cfg + k) + n * 4; return r.U32(p) == 0 ? -1 : r.Ptr(p); };
+        var fases = Enumerable.Range(0, RomFile.Levels).Where(n => tabela(24, n) >= 0 || tabela(32, n) >= 0 || tabela(52, n) >= 0).ToArray(); int salto = Math.Max(1, fases.Length / 8);
+        System.Threading.Tasks.Parallel.ForEach(fases.Where((n, i) => i % salto == 0), new System.Threading.Tasks.ParallelOptions { MaxDegreeOfParallelism = 3 }, n =>
+        {
+            string nome = "ASM na fase " + n.ToString("X3"); var g = Entrar(r, n, true); if (g.R8(Estado) != 0x24) return;
+            uint antes = g.R32(Vez + 28); int q = 0; for (; q < 120 && g.R8(Estado) == 0x24; q++) g.RunFrames(1);
+            Ok(g.R32(Vez + 28) - antes >= q * 2 / 3, nome + ": " + (g.R32(Vez + 28) - antes) + " quadros em " + q);
+            int c = tabela(52, n); if (c < 0) return; int sinal = BitConverter.ToUInt16(r.Data, c), lugar = BitConverter.ToUInt16(r.Data, c + 2), bloco = BitConverter.ToUInt16(r.Data, c + 4);
+            for (int e = c; BitConverter.ToUInt16(r.Data, e) != 0xFFFF; e += 8) if (BitConverter.ToUInt16(r.Data, e) == sinal && (uint)(lugar - BitConverter.ToUInt16(r.Data, e + 2)) < BitConverter.ToUInt16(r.Data, e + 6)) bloco = BitConverter.ToUInt16(r.Data, e + 4);       // vale o último que cobre o lugar
+            var h = new Gba(new RomFile((byte[])r.Data.Clone()).TestRom(n));
+            for (int f = 0; f < 900 && h.R8(Estado) != 0x23; f++) { h.RunFrames(1); if (h.R8(Estado) == 0x21) h.W8(Sombra + 0x1C060 + (uint)(sinal >> 3), (byte)(1 << (sinal & 7))); }
+            int achou = h.R8((uint)(0x02002800 + lugar)) | h.R8((uint)(0x02006000 + lugar)) << 8; Ok(achou == bloco, nome + ": bloco condicional " + bloco.ToString("X") + ", achei " + achou.ToString("X"));
+        });
+    }
+    // A imagem de camada 3 aparece no jogo, some enquanto há uma mensagem na tela e volta igual depois.
+    static void Camada3(RomFile r, int n)
+    {
+        const uint G = 0x03002340; var rom = new RomFile((byte[])r.Data.Clone()); var lv = rom.Read(n); lv.Main[4] |= 0x80; rom.Write(lv);       // sem a cena de entrada
+        var g = new Gba(rom.TestRom(n)); for (int f = 0; f < 900 && g.R8(G + 0x886) != 0x24; f++) g.RunFrames(1);
+        uint s = g.R32(0x03003F98), mensagem = s + 0x1157; string nome = "camada 3 da fase " + n.ToString("X3"); if (g.R8(mensagem) != 0) return;
+        Func<byte[]> imagem = () => g.Vram.Skip(0x6000).Take(0x2000).Concat(g.Vram.Skip(0xE080).Take(0x1F80)).ToArray();
+        g.RunFrames(10); var antes = imagem(); int rec = Transplant.OwnLayer3(rom, n), mapa = rom.Ptr(rom.Ptr(rec + 24) + 12); Ok(antes.Skip(0x2000).SequenceEqual(rom.Data.Skip(mapa).Take(0x1F80)), nome + ": mapa na tela");
+        g.W8(mensagem, 1); g.RunFrames(70); Ok(g.R16(s + 0xCA) == 1 && !imagem().SequenceEqual(antes), nome + ": some na mensagem");
+        g.Io[0x130] = 0xFE; g.RunFrames(4); g.Io[0x130] = 0xFF; g.RunFrames(50); Ok(g.R8(mensagem) == 0 && imagem().SequenceEqual(antes), nome + ": volta depois da mensagem");
     }
     static int Fim(byte[] d) { int i = d.Length - 1; while (i > 0 && (d[i] == 0 || d[i] == 0xFF)) i--; return i; }
 }

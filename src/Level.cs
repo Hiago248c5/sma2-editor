@@ -13,6 +13,12 @@ namespace Sma2Editor
     {
         public int Screen, X, Y, Num, Size;      // X 0-15; Y 0-31 (em fase vertical, Y>=16 é a metade direita)
         public bool Exit; public int ExitFlags, ExitDest;
+        public int Tile;                         // só no bloco direto: o bloco 16x16 (0-FF) que enche o retângulo
+        internal int Flag = -1;                  // só no transplante: sinal de que o bloco condicional depende
+        /// Blocos diretos (25 = página 0, 26 = página 1). O jogo não usa estes números; quem os desenha é o código de Transplant.
+        public static bool IsDirect(int num) { return num == 0x25 || num == 0x26; }
+        /// Quantos bytes ocupa o item que começa com a, b, c.
+        public static int Length(int a, int b, int c) { int num = (a & 0x60) >> 1 | b >> 4; return num == 0 && c == 0 || IsDirect(num) ? 4 : 3; }
         public LevelObject Clone() { return (LevelObject)MemberwiseClone(); }
         /// Nestes blocos uma metade do tamanho é o tipo: 1 = a metade baixa, 2 = a metade alta, 0 = nenhuma.
         public static int KindBits(int num) { return num == 0x0F || num == 0x12 || num == 0x13 || num == 0x15 || num == 0x1E ? 1 : num == 0x10 || num == 0x17 ? 2 : 0; }
@@ -62,6 +68,7 @@ namespace Sma2Editor
 
         public int Mode { get { return Header[1] & 31; } }
         public int Music { get { return Header[2] >> 4; } }
+        public bool Upright { get { return (Main[4] & 0x20) != 0; } }      // fase vertical
         /// Nestes modos o jogo lê a camada 2 como lista de blocos (rotina 0800F5FE).
         public static bool ModeHasObjects2(int mode) { return mode >= 1 && mode <= 8 || mode == 0xF || mode == 0x1F; }
 
@@ -112,7 +119,7 @@ namespace Sma2Editor
                 if ((a & 0x80) != 0) screen++;
                 if (num == 0 && c == 0) { list.Add(new LevelObject { Exit = true, Screen = a & 0x1F, ExitFlags = b & 15, ExitDest = l1[p++] }); continue; }
                 if (num == 0 && c == 1) { screen = a & 0x1F; continue; }
-                list.Add(new LevelObject { Screen = screen, X = b & 15, Y = a & 0x1F, Num = num, Size = c });
+                list.Add(new LevelObject { Screen = screen, X = b & 15, Y = a & 0x1F, Num = num, Size = c, Tile = LevelObject.IsDirect(num) ? l1[p++] : 0 });
             }
             return list;
         }
@@ -155,6 +162,7 @@ namespace Sma2Editor
                 // 0xFF no primeiro byte seria lido como fim da fase: usa salto de tela no lugar do bit 7.
                 if (first == 0xFF) { o.Add((byte)b.Screen); o.Add(0); o.Add(1); first = 0x7F; }
                 o.Add((byte)first); o.Add((byte)(b.Num << 4 | b.X)); o.Add((byte)b.Size);
+                if (LevelObject.IsDirect(b.Num)) o.Add((byte)b.Tile);
             }
             o.Add(0xFF);
             return o.ToArray();
@@ -183,7 +191,7 @@ namespace Sma2Editor
         const int L1Ref = 0x1C604, L2Ref = 0x1C60C, SprRef = 0x1C618, CutsceneL1 = 0xDDDC0, CutsceneL2 = 0xDDDF4;
         const uint Tag = 0x564C3253;             // "S2LV": marca os blocos gravados pelo editor
         public byte[] Data;
-        public readonly int L1Table, L2Table, SpriteTable;
+        public readonly int L1Table, L2Table; internal readonly int SpriteTable;
 
         public RomFile(byte[] data)
         {
@@ -198,7 +206,7 @@ namespace Sma2Editor
         public uint U32(int o) { return BitConverter.ToUInt32(Data, o); }
         /// Lê um ponteiro da ROM; -1 se não apontar para dentro dela.
         public int Ptr(int o) { long p = (long)U32(o) - Base; return p >= 0 && p < Data.Length ? (int)p : -1; }
-        void SetPtr(int o, int target) { BitConverter.GetBytes((uint)(target + Base)).CopyTo(Data, o); }
+        internal void SetPtr(int o, int target) { BitConverter.GetBytes((uint)(target + Base)).CopyTo(Data, o); }
 
         public byte[] RawObjects(int level) { return Slice(Ptr(L1Table + level * 4), true); }
         public byte[] RawSprites(int level) { return Slice(Ptr(SpriteTable + level * 4), false); }
@@ -233,7 +241,7 @@ namespace Sma2Editor
             Array.Copy(raw, lv.Header2, Level.HeaderSize); lv.Objects2 = Level.ParseObjects(raw);
         }
 
-        byte[] SecondData(int slot) { return Enumerable.Range(1, 4).Select(i => Data[SecondTable + i * Levels + slot]).ToArray(); }
+        internal byte[] SecondData(int slot) { return Enumerable.Range(1, 4).Select(i => Data[SecondTable + i * Levels + slot]).ToArray(); }
         public bool HasEntrance(int slot) { return Data[SecondTable + slot] != 0 || SecondData(slot).Any(b => b != 0); }
         /// Fase onde cai uma entrada secundária.
         public int EntranceLevel(int slot) { return slot & 0x100 | Data[SecondTable + slot]; }
@@ -335,8 +343,7 @@ namespace Sma2Editor
             {
                 if (p + 4 >= Data.Length || p - start > 0x4000) throw new InvalidDataException(Lang.T("Dados da fase corrompidos (sem marca de fim)."));
                 if (Data[p] == 0xFF) break;
-                bool four = objects ? (Data[p] & 0x60) == 0 && (Data[p + 1] & 0xF0) == 0 && Data[p + 2] == 0 : LevelSprite.HasParam(Data[p + 2]);
-                p += four ? 4 : 3;
+                p += objects ? LevelObject.Length(Data[p], Data[p + 1], Data[p + 2]) : LevelSprite.HasParam(Data[p + 2]) ? 4 : 3;
             }
             var r = new byte[p + 1 - start];
             Array.Copy(Data, start, r, 0, r.Length);
@@ -425,6 +432,8 @@ namespace Sma2Editor
             int main = Data[0xD6374 + index] & 127, level = main <= 0x24 ? main : main - 0x24 + 0x100;
             return main == 0 || names[level] == null ? "" : names[level] + " - ";
         }
+        /// Fase (numeração do mapa) nos 7 bits de baixo; bit 7 = segunda mensagem da fase.
+        internal int MessagePlace(int index) { return index < 0x23 ? Data[0xD6374 + index] : 0x7F; }
         /// Grava uma mensagem de até 8 linhas de 24 letras. Lança ArgumentException com o motivo se não couber.
         public void SetMessage(int index, bool alt, string text)
         {
@@ -548,15 +557,14 @@ namespace Sma2Editor
                 if (U32(p) != Tag) continue;
                 uint len = U32(p + 4);
                 if (len != ~U32(p + 8) || len > 0x4000 || p + 12 + len > Data.Length) continue;
-                blocks.Add(new[] { p, Align(p + 12 + (int)len), targets.Contains(p + 12) ? 1 : 0 });
-                p = Align(p + 12 + (int)len) - 4;
+                blocks.Add(new[] { p, Align(p + 12 + (int)len), targets.Contains(p + 12) ? 1 : 0 });       // sem pular o miolo: a sobra de um bloco velho pode ter blocos em uso por cima
             }
-            int foreign = Data.Length - 1, bi = blocks.Count - 1;
+            int foreign = Data.Length - 1;
             while (foreign >= 0)
             {
-                if (bi >= 0 && foreign < blocks[bi][1] && foreign >= blocks[bi][0]) { foreign = blocks[bi--][0] - 1; continue; }
-                if (Data[foreign] != 0 && Data[foreign] != 0xFF) break;
-                foreign--;
+                if (Data[foreign] == 0 || Data[foreign] == 0xFF) { foreign--; continue; }
+                var over = blocks.Find(q => foreign >= q[0] && foreign < q[1]); if (over == null) break;
+                foreign = over[0] - 1;
             }
             int need = Align(12 + size), at = Align(foreign + 1 + 64);
             foreach (var b in blocks.Where(q => q[2] == 1 && q[1] > at).OrderBy(q => q[0]))
@@ -576,6 +584,26 @@ namespace Sma2Editor
             return at + 12;
         }
         static int Align(int v) { return (v + 3) & ~3; }
+
+        /// Dados fixos no fim da ROM, sem a marca do editor: Allocate nunca os recicla. O último byte não pode ser 0 nem FF.
+        internal int Append(byte[] block)
+        {
+            int end = Data.Length; while (end > 0 && (Data[end - 1] == 0 || Data[end - 1] == 0xFF)) end--;
+            int at = Align(end + 64);
+            if (at + block.Length > 0x2000000) throw new InvalidOperationException(Lang.T("Não há mais espaço na ROM."));
+            int size = Data.Length; while (at + block.Length > size) size *= 2;
+            if (size != Data.Length) Array.Resize(ref Data, size);
+            block.CopyTo(Data, at); return at;
+        }
+        /// Grava uma entrada secundária inteira: a fase onde cai e os 4 bytes de posição.
+        internal void SetEntrance(int slot, int level, byte[] e)
+        {
+            Data[SecondTable + slot] = (byte)level;
+            for (int i = 0; i < 4; i++) Data[SecondTable + (i + 1) * Levels + slot] = e[i];
+        }
+        /// Número de fundo do jogo para uma imagem de fundo dele; -1 se não for uma delas.
+        internal static int BackgroundOf(uint pointer) { return Array.IndexOf(Backgrounds, pointer); }
+        internal static uint BackgroundPointer(int id) { return Backgrounds[id]; }
     }
 
     /// Montador mínimo de código Thumb: instruções prontas mais uma lista de constantes no fim.

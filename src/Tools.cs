@@ -38,7 +38,7 @@ namespace Sma2Editor
             while (p < d.Length && d[p] != 0xFF)
             {
                 if (p + 3 >= d.Length) return false;
-                p += (objects ? (d[p] & 0x60) == 0 && (d[p + 1] & 0xF0) == 0 && d[p + 2] == 0 : LevelSprite.HasParam(d[p + 2])) ? 4 : 3;
+                p += objects ? LevelObject.Length(d[p], d[p + 1], d[p + 2]) : LevelSprite.HasParam(d[p + 2]) ? 4 : 3;
             }
             return p == d.Length - 1;
         }

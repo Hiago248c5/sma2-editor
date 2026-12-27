@@ -1,4 +1,4 @@
-# Junta nucleo.js, os nomes de src/Names.cs e modelo.html num arquivo só: web/index.html
+# Junta nucleo.js, transplante.js, os nomes de src/Names.cs e modelo.html num arquivo só: web/index.html
 import re, json, os
 here = os.path.dirname(os.path.abspath(__file__)); rd = lambda *p: open(os.path.join(here, *p), encoding='utf-8').read()
 cs = rd('..', 'src', 'Names.cs')
@@ -22,11 +22,20 @@ function t(s, ...a) { if (langColumn >= 0 && Object.hasOwn(TEXTS.rows, s)) s = T
 const NAMES = ''' + puts(names) + ''';
 const spriteName = id => t(NAMES.Sprites[id] || (hasParam(id) ? 'Comando de câmera (com parâmetro)' : 'Comando de câmera'));
 function objectName(num, size) {
-  if (!num) return t(NAMES.Extended[size] || 'Bloco especial');
+  if (!num) return t(NAMES.Extended[size] || 'Bloco especial'); if (isDirect(num)) return t('Bloco avulso, trazido pelo transplante');
   const kind = kindBits(num);
   if (kind) { const k = kind === 1 ? size & 15 : size >> 4; const v = NAMES.Variants[num << 4 | k]; return v ? t(v) : t('{0} (tipo {1})', t(NAMES.Standard[num]), k.toString(16).toUpperCase()); }
   return t(NAMES.Standard[num] || (num >= 0x2E ? 'Próprio do tileset' : 'Bloco comum'));
 }
 const modeName = m => [9, 11, 16].includes(m) ? t('Luta de chefe') : t([3, 4, 7, 8, 10].includes(m) ? 'Vertical' : 'Horizontal') + (modeHasObjects2(m) ? t(m <= 8 && m % 2 === 0 || m === 31 ? ', camada 2 com colisão' : ', camada 2 sem colisão') : '') + ([12, 13, 17].includes(m) ? t(', fundo escuro') : m === 14 ? t(', fundo na frente') : m >= 30 ? t(', translúcida') : '');'''
-html = rd('modelo.html').replace('/*NUCLEO*/', rd('nucleo.js')).replace('/*NOMES*/', js)
+# o transplante usa as impressões digitais e as rotinas do programa de PC
+prints, port = rd('..', 'src', 'SnesPrints.cs'), rd('transplante.js')
+port = port.replace('/*IMPRESSOES*/', ''.join(re.findall(r'"([A-Za-z0-9+/=]*)"', prints[prints.index('Data ='):])))
+for n in ('DirectCode', 'BlocksCode', 'CopiesCode', 'ScrollCode', 'SetupCode', 'StartCode', 'HideCode', 'MessageCode', 'EndCode'): port = port.replace('/*' + n + '*/', re.search(n + r' = Hex\("([0-9A-F]+)"', rd('..', 'src', 'Transplant.cs')).group(1))
+# e o mesmo processador 65816 com as mesmas tabelas
+code = rd('..', 'src', 'SnesCode.cs')
+for n in ('CpuData', 'GlueData', 'StubData', 'Single', 'Moved', 'Original', 'ToolJumps'): port = port.replace('/*' + n + '*/', re.search(r'\b' + n + r' = "([^"]*)"', code).group(1))
+port = port.replace('/*Tables*/', re.search(r'string\[\] Tables = \{(.*?)\};', code, re.S).group(1)); port = port.replace('/*StubCfg*/0', re.search(r'StubCfg = (\d+)', code).group(1))
+for n in ('GlueAt', 'StubAt'): port = port.replace('/*' + n + '*/', re.search(n + r' = \{([^}]*)\}', code).group(1))
+html = rd('modelo.html').replace('/*NUCLEO*/', rd('nucleo.js') + '\n' + port).replace('/*NOMES*/', js)
 open(os.path.join(here, 'index.html'), 'w', encoding='utf-8', newline='\n').write(html); print(len(html), len(names['Sprites']), len(names['Standard']))

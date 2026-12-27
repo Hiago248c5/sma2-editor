@@ -1,0 +1,491 @@
+Fonte das rotinas Thumb que src/Transplant.cs grava na ROM.
+"ldr= rN,valor" carrega uma constante do fim da rotina. $NOME = endereço que o programa calcula ao gravar.
+
+== DirectCode: desenha os blocos avulsos (25 e 26). Entra no lugar da rotina 0801806C, que monta os blocos do tileset; os outros números voltam para ela.
+O item tem 4 bytes: o quarto é o bloco 16x16 que enche o retângulo.
+push {lr}
+ldr= r2,0x03003F98
+ldr r1,[r2]
+ldr= r3,0x1173
+ldrb r0,[r1,r3]
+sub r0,#0x25
+cmp r0,#1
+bls mine
+ldr= r0,0x08018075
+bx r0
+mine:
+push {r4,r5,r6,r7}
+sub sp,#20
+mov r7,r0
+ldr= r3,0x1178
+add r3,r3,r1
+ldr r0,[r3]
+ldrb r6,[r0]
+add r0,#1
+str r0,[r3]
+ldr r4,[r3,#0xC]
+ldr r5,[r3,#0x10]
+sub r5,r5,r4
+ldrb r2,[r1,#0x1E]
+ldr= r3,0x1164
+ldrb r0,[r1,r3]
+cmp r0,#0
+beq first
+lsr r2,r2,#1
+first:
+mov r0,#1
+and r2,r0
+ldr= r3,0x1171
+add r3,r3,r1
+ldrb r0,[r3]
+str r0,[sp,#8]
+ldrb r1,[r3,#1]
+lsr r0,r1,#4
+str r0,[sp,#0]
+mov r0,#15
+and r1,r0
+str r1,[sp,#4]
+mov r0,#0xD8
+lsl r0,r0,#1
+mov r1,#1
+lsl r1,r1,#8
+cmp r2,#0
+beq set
+mov r0,r1
+lsl r1,r1,#1
+set:
+str r0,[sp,#12]
+str r1,[sp,#16]
+row:
+mov r1,r4
+ldr r0,[sp,#8]
+ldr r2,[sp,#4]
+cell:
+add r3,r1,r0
+push {r2}
+ldr= r2,0x02005E00
+cmp r3,r2
+bcs skip
+strb r6,[r3]
+add r3,r3,r5
+strb r7,[r3]
+skip:
+pop {r2}
+add r0,#1
+mov r3,#15
+tst r0,r3
+bne same
+sub r0,#16
+ldr r3,[sp,#12]
+add r1,r1,r3
+same:
+sub r2,#1
+bpl cell
+ldr r0,[sp,#8]
+add r0,#16
+mov r3,#1
+lsl r3,r3,#8
+cmp r0,r3
+bcc store
+sub r0,r0,r3
+ldr r3,[sp,#16]
+add r4,r4,r3
+store:
+str r0,[sp,#8]
+ldr r0,[sp,#0]
+sub r0,#1
+str r0,[sp,#0]
+bpl row
+add sp,#20
+pop {r4,r5,r6,r7}
+pop {r0}
+bx r0
+
+== BlocksCode: depois que o jogo escolhe o desenho dos blocos (0800F5DA), troca os da lista da fase: número, prioridade e 4 tiles.
+Só vale se a lista de sprites na memória for a desta fase (a tela de título usa outra).
+ldr= r0,0x03002BBC
+ldrh r0,[r0]
+lsl r0,r0,#2
+ldr= r5,0x03003F98
+ldr r1,[r5]
+ldr= r2,0x1194
+ldr r1,[r1,r2]
+ldr= r2,$SPRITES
+ldr r2,[r2,r0]
+cmp r1,r2
+bne done
+ldr= r1,$TABELA
+ldr r0,[r1,r0]
+cmp r0,#0
+beq done
+ldr r1,[r5]
+add r1,#0xE8
+loop:
+ldrh r2,[r0]
+lsr r3,r2,#9
+bne done
+lsl r2,r2,#2
+add r3,r0,#4
+str r3,[r1,r2]
+ldr= r3,0x808
+add r2,r2,r3
+add r3,r0,#2
+str r3,[r1,r2]
+add r0,#12
+b loop
+done:
+ldr= r2,0x0800F5E5
+ldr= r6,0x03002340
+ldr r0,[r5]
+ldrh r1,[r0,#4]
+cmp r1,#9
+bx r2
+
+== CopiesCode: depois que o jogo carrega gráficos e cores (estado 22), faz as cópias da lista da fase: origem, destino e tamanho em meias-palavras.
+push {r4,lr}
+ldr= r3,$ORIGINAL
+ldr= r0,$AQUI
+mov lr,r0
+bx r3
+back:
+ldr= r0,0x03002BBC
+ldrh r0,[r0]
+lsl r0,r0,#2
+ldr= r3,0x03003F98
+ldr r1,[r3]
+ldr= r2,0x1194
+ldr r1,[r1,r2]
+ldr= r2,$SPRITES
+ldr r2,[r2,r0]
+cmp r1,r2
+bne done
+ldr= r1,$TABELA
+ldr r4,[r1,r0]
+cmp r4,#0
+beq done
+loop:
+ldr r0,[r4]
+cmp r0,#0
+beq done
+ldr r1,[r4,#4]
+ldr r2,[r4,#8]
+add r4,#12
+swi 0x0B
+b loop
+done:
+pop {r4}
+pop {r0}
+bx r0
+
+== ScrollCode: rola a camada 3 trazida do hack, a cada quadro. Entra no começo de 080257E4, a rolagem do jogo; fases sem imagem própria seguem nela.
+Registro da fase (r4): rolagem x e y por pixel da câmera (1 = 65536), posição x e y, velocidade x e y (1/4 de pixel por quadro), BG3CNT, BLDCNT, BLDALPHA (2 bytes), WININ, WINOUT e a lista de cópias.
+push {r4,r5,r6,r7,lr}
+ldr= r6,0x03003F98
+ldr r6,[r6]
+ldr= r5,0x03002340
+ldr= r0,0x10F3
+ldrb r0,[r6,r0]
+cmp r0,#0
+bne none            ; a pessoa escolheu uma camada 3 do jogo
+ldr= r0,0x087C
+ldrh r0,[r5,r0]
+lsl r0,r0,#2
+ldr= r2,$SPRITES
+ldr r2,[r2,r0]
+ldr= r1,0x1194
+ldr r1,[r6,r1]
+cmp r1,r2
+bne none            ; a memória ainda é de outra fase (título)
+ldr= r1,$TABELA
+ldr r4,[r1,r0]
+cmp r4,#0
+beq none
+mov r0,r6
+add r0,#0xCA
+ldrh r1,[r0]
+cmp r1,#0
+beq shown
+mov r1,#0           ; a mensagem acabou: a imagem volta
+strh r1,[r0]
+ldr= r3,$PREPARAR
+ldr= r0,$R_shown
+mov lr,r0
+bx r3
+shown:
+ldr= r0,0x1190
+ldrb r7,[r6,r0]     ; jogo parado: a rolagem sozinha para
+mov r0,r6
+add r0,#198
+ldrh r3,[r0]
+cmp r7,#0
+bne xstop
+ldrh r1,[r4,#12]
+add r3,r3,r1
+strh r3,[r0]
+xstop:
+ldr= r0,0x08C4
+ldrh r0,[r5,r0]
+sub r0,#8
+ldr r1,[r4,#0]
+mul r0,r1
+asr r0,r0,#16
+add r0,#8
+ldrh r1,[r4,#8]
+add r0,r0,r1
+lsr r3,r3,#2
+add r0,r0,r3
+ldr= r1,0x08D4
+strh r0,[r5,r1]
+mov r0,r6
+add r0,#200
+ldrh r3,[r0]
+cmp r7,#0
+bne ystop
+ldrh r1,[r4,#14]
+add r3,r3,r1
+strh r3,[r0]
+ystop:
+ldr= r0,0x08C8
+ldrh r0,[r5,r0]
+sub r0,#56
+ldr r1,[r4,#4]
+mul r0,r1
+asr r0,r0,#16
+add r0,#56
+ldrh r1,[r4,#10]
+add r0,r0,r1
+lsr r3,r3,#2
+add r0,r0,r3
+ldr= r1,0x08D8
+strh r0,[r5,r1]
+pop {r4,r5,r6,r7}
+pop {r0}
+bx r0
+none:
+pop {r4,r5,r6,r7}
+pop {r0}
+mov lr,r0
+push {r4,r5,lr}     ; começo da rotina do jogo, que este desvio cobriu
+ldr= r1,0x03002340
+ldr= r2,0x1CCA
+add r0,r1,r2
+ldr= r3,0x080257ED
+bx r3
+
+== SetupCode: copia tiles, mapa e cores da imagem e acerta os registradores. O placar fica nas 16 primeiras linhas da tela, separado pela interrupção de VCOUNT.
+push {r7,lr}
+ldr r7,[r4,#24]
+loop:
+ldr r0,[r7]
+cmp r0,#0
+beq set
+ldr r1,[r7,#4]
+ldr r2,[r7,#8]
+add r7,#12
+swi 0x0B
+b loop
+set:
+ldr= r0,0x1038      ; interrupção na linha 16, onde acaba o placar
+ldr= r1,0x0832
+strh r0,[r5,r1]
+mov r2,#4
+ldr= r1,0x0834
+ldrh r0,[r5,r1]
+orr r0,r2
+strh r0,[r5,r1]
+lsl r2,r2,#9        ; liga o BG3
+sub r1,#4
+ldrh r0,[r5,r1]
+orr r0,r2
+strh r0,[r5,r1]
+ldrh r0,[r4,#16]
+add r1,#10          ; 083A: BG3CNT
+strh r0,[r5,r1]
+ldrb r0,[r4,#22]
+add r1,#2           ; 083C: WININ
+strh r0,[r5,r1]
+ldrb r0,[r4,#23]
+add r1,#2           ; 083E: WINOUT
+strh r0,[r5,r1]
+ldrh r0,[r4,#18]
+add r1,#4           ; 0842: BLDCNT
+strh r0,[r5,r1]
+ldrb r0,[r4,#20]
+add r1,#0x53        ; 0895 e 0896: BLDALPHA
+strb r0,[r5,r1]
+ldrb r0,[r4,#21]
+add r1,#1
+strb r0,[r5,r1]
+pop {r7}
+pop {r0}
+bx r0
+
+== StartCode: prepara a imagem depois que o jogo monta a fase (estado 22).
+push {r4,r5,r6,r7,lr}
+ldr= r3,$ORIGINAL
+ldr= r0,$R_back
+mov lr,r0
+bx r3
+back:
+ldr= r6,0x03003F98
+ldr r6,[r6]
+ldr= r5,0x03002340
+ldr= r0,0x10F3
+ldrb r0,[r6,r0]
+cmp r0,#0
+bne none            ; a pessoa escolheu uma camada 3 do jogo
+ldr= r0,0x087C
+ldrh r0,[r5,r0]
+lsl r0,r0,#2
+ldr= r2,$SPRITES
+ldr r2,[r2,r0]
+ldr= r1,0x1194
+ldr r1,[r6,r1]
+cmp r1,r2
+bne none            ; a memória ainda é de outra fase (título)
+ldr= r1,$TABELA
+ldr r4,[r1,r0]
+cmp r4,#0
+beq none
+mov r0,#0
+mov r1,r6
+add r1,#0xC6
+strh r0,[r1]
+strh r0,[r1,#2]
+strh r0,[r1,#4]
+ldr= r3,$PREPARAR
+ldr= r0,$R_ready
+mov lr,r0
+bx r3
+ready:
+ldr= r3,$ROLAR
+ldr= r0,$R_none
+mov lr,r0
+bx r3
+none:
+pop {r4,r5,r6,r7}
+pop {r0}
+bx r0
+
+== HideCode: as mensagens e o placar final escrevem na camada 3: tira a imagem e devolve as letras do jogo. A volta fica com ScrollCode.
+push {r4,r5,r6,r7,lr}
+ldr= r6,0x03003F98
+ldr r6,[r6]
+ldr= r5,0x03002340
+ldr= r0,0x10F3
+ldrb r0,[r6,r0]
+cmp r0,#0
+bne none            ; a pessoa escolheu uma camada 3 do jogo
+ldr= r0,0x087C
+ldrh r0,[r5,r0]
+lsl r0,r0,#2
+ldr= r2,$SPRITES
+ldr r2,[r2,r0]
+ldr= r1,0x1194
+ldr r1,[r6,r1]
+cmp r1,r2
+bne none            ; a memória ainda é de outra fase (título)
+ldr= r1,$TABELA
+ldr r4,[r1,r0]
+cmp r4,#0
+beq none
+mov r0,r6
+add r0,#0xCA
+ldrh r1,[r0]
+cmp r1,#0
+bne none
+mov r1,#1
+strh r1,[r0]
+ldr= r4,0x08132E90  ; letras das mensagens, em pedaços de 0x400 bytes alternados
+ldr= r6,0x06006000
+mov r7,#2
+loop:
+mov r0,r4
+mov r1,r6
+mov r2,#1
+lsl r2,r2,#9
+swi 0x0B
+ldr= r0,0x2400
+add r0,r4,r0
+mov r1,#1
+lsl r1,r1,#10
+add r1,r6,r1
+mov r2,#1
+lsl r2,r2,#9
+swi 0x0B
+mov r0,#1
+lsl r0,r0,#11
+add r4,r4,r0
+add r6,r6,r0
+sub r7,#1
+bne loop
+mov r0,r4
+mov r1,r6
+mov r2,#1
+lsl r2,r2,#11
+swi 0x0B            ; a segunda metade está inteira
+mov r0,#0xFC        ; mapa vazio, menos as linhas do placar
+push {r0}
+mov r0,sp
+ldr= r1,0x0600E080
+ldr= r2,0x01000FC0
+swi 0x0B
+pop {r0}
+mov r0,#0
+ldr= r1,0x0842
+strh r0,[r5,r1]
+ldr= r1,0x08D4
+strh r0,[r5,r1]
+add r1,#4
+strh r0,[r5,r1]
+ldr= r0,0xDC44
+ldr= r1,0x083A
+strh r0,[r5,r1]
+none:
+pop {r4,r5,r6,r7}
+pop {r0}
+bx r0
+
+== MessageCode: entra no começo de 080098B8, a caixa de mensagem.
+push {lr}
+ldr= r3,$ESCONDER
+ldr= r0,$R_done
+mov lr,r0
+bx r3
+done:
+pop {r0}
+mov lr,r0
+push {r4,r5,r6,r7,lr} ; começo da rotina do jogo
+mov r7,r9
+mov r6,r8
+push {r6,r7}
+ldr= r3,0x080098C1
+bx r3
+
+== EndCode: entra no começo de 0800C204, o placar do fim da fase.
+push {lr}
+ldr= r3,$ESCONDER
+ldr= r0,$R_done
+mov lr,r0
+bx r3
+done:
+pop {r0}
+mov lr,r0
+push {r4,r5,lr}     ; começo da rotina do jogo
+sub sp,#4
+ldr= r0,0x03002340
+ldr r0,[r0,#0x20]
+ldr= r3,0x0800C20D
+bx r3
+
+== ASM do hack: o código fica em asm/ e é montado por asm/montar.sh em src/SnesCode.cs.
+Entradas (stub.S; cada uma troca o começo de uma rotina do SMA2 por ldr r3 / bx r3 e depois volta para ela):
+0806D1A4  Mario encosta num bloco: se o bloco é do hack, roda a entrada dele (GPS)
+0802BB3C  um sprite vai agir: se é do hack (Pixi) ou se o hack mudou o original, roda o código do SNES
+0807081C  Mario se machuca: roda antes a 00F5B7 do hack, se ela mudou
+08070A14  Mario morre: roda antes a 00F60A do hack, se ela mudou
+estado 22 carregar a fase: 05808C e 00A5EE do hack, e os blocos condicionais do Lunar Magic
+estado 24 quadro da fase: 009322, 00A242 e 00A2EE do hack
+Memória: 030057B0 processador, 03007800 registradores, 02016000 bancos 7E e 7F do SNES, 02036000 e 02036800 o que passa de um quadro para outro.
+O código por fase para quando o quadro acaba e continua no seguinte. Um laço que nunca termina é abandonado depois de três vezes.
+A tabela Original diz que trecho do SMW pertence a cada sprite, com o tamanho e uma impressão digital; ToolJumps são os desvios das próprias ferramentas (Lunar Magic, SA-1 Pack, Pixi, UberASM), que não contam como patch do autor.

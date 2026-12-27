@@ -467,6 +467,8 @@ function Gba(romBytes) {
 // ---------- formato das fases ----------
 // Bloco: {screen,x,y,num,size} ou saída {exit:true,screen,flags,dest}. Sprite: {screen,x,y,id,extra,param}.
 const hasParam = id => id === 0xF9 || id === 0xFA || id === 0xFC;
+// blocos diretos (25 = página 0, 26 = página 1): um retângulo do bloco 16x16 tile. Quem os desenha é o código que o transplante põe na ROM
+const isDirect = num => num === 0x25 || num === 0x26, itemLength = (a, b, c) => { const num = (a & 0x60) >> 1 | b >> 4; return !num && !c || isDirect(num) ? 4 : 3; };
 const modeHasObjects2 = m => m >= 1 && m <= 8 || m === 0xF || m === 0x1F;
 // 1 = a metade baixa do tamanho é o tipo do bloco, 2 = a metade alta, 0 = nenhuma
 const kindBits = n => [0x0F, 0x12, 0x13, 0x15, 0x1E].includes(n) ? 1 : n === 0x10 || n === 0x17 ? 2 : 0;
@@ -487,7 +489,7 @@ function parseObjects(d) {
     if (a & 0x80) screen++;
     if (!num && !c) list.push({ exit: true, screen: a & 31, flags: b & 15, dest: d[p++] });
     else if (!num && c === 1) screen = a & 31;
-    else list.push({ screen, x: b & 15, y: a & 31, num, size: c });
+    else { const o = { screen, x: b & 15, y: a & 31, num, size: c }; if (isDirect(num)) o.tile = d[p++]; list.push(o); }
   }
   return list;
 }
@@ -501,7 +503,7 @@ function serialize(header, objects) {
     screen = b.screen;
     let first = flag | (b.num & 0x30) << 1 | b.y;
     if (first === 0xFF) { o.push(b.screen, 0, 1); first = 0x7F; }        // 0xFF seria lido como fim da fase
-    o.push(first, (b.num << 4 | b.x) & 255, b.size);
+    o.push(first, (b.num << 4 | b.x) & 255, b.size); if (isDirect(b.num)) o.push(b.tile);
   }
   o.push(0xFF); return Uint8Array.from(o);
 }
@@ -557,7 +559,7 @@ class RomFile {
     for (;;) {
       if (p + 4 >= d.length || p - start > 0x4000) throw new Error('Dados da fase corrompidos (sem marca de fim).');
       if (d[p] === 0xFF) return d.slice(start, p + 1);
-      p += (objects ? !(d[p] & 0x60) && !(d[p + 1] & 0xF0) && !d[p + 2] : hasParam(d[p + 2])) ? 4 : 3;
+      p += objects ? itemLength(d[p], d[p + 1], d[p + 2]) : hasParam(d[p + 2]) ? 4 : 3;
     }
   }
   rawObjects(n) { return this.slice(this.ptr(this.l1 + n * 4), true); }
@@ -623,13 +625,13 @@ class RomFile {
     for (let p = 0x300000; p + 12 <= d.length; p += 4) {
       if (d[p] !== 0x53 || this.u32(p) !== TAG) continue;
       const len = this.u32(p + 4); if (len !== (~this.u32(p + 8) >>> 0) || len > 0x4000 || p + 12 + len > d.length) continue;
-      const end = align(p + 12 + len); blocks.push([p, end, targets.has(p + 12)]); p = end - 4;
+      blocks.push([p, align(p + 12 + len), targets.has(p + 12)]);       // sem pular o miolo: a sobra de um bloco velho pode ter blocos em uso por cima
     }
-    let foreign = d.length - 1, bi = blocks.length - 1;
+    let foreign = d.length - 1;
     while (foreign >= 0) {
-      if (bi >= 0 && foreign < blocks[bi][1] && foreign >= blocks[bi][0]) { foreign = blocks[bi--][0] - 1; continue; }
-      if (d[foreign] !== 0 && d[foreign] !== 0xFF) break;
-      foreign--;
+      if (d[foreign] === 0 || d[foreign] === 0xFF) { foreign--; continue; }
+      const over = blocks.find(b => foreign >= b[0] && foreign < b[1]); if (!over) break;
+      foreign = over[0] - 1;
     }
     const need = align(12 + size); let at = align(foreign + 65);
     for (const b of blocks) if (b[2] && b[1] > at) { if (b[0] - at >= need) break; at = b[1]; }
@@ -640,6 +642,14 @@ class RomFile {
     d.fill(0, at, at + need); this.put32(at, TAG); this.put32(at + 4, size); this.put32(at + 8, ~size);
     return at + 12;
   }
+  // Dados fixos no fim da ROM, sem a marca do editor: allocate nunca os recicla. O último byte não pode ser 0 nem FF.
+  append(block) {
+    const d = this.data; let end = d.length, size = d.length; while (end > 0 && (d[end - 1] === 0 || d[end - 1] === 0xFF)) end--;
+    const at = end + 67 & ~3; if (at + block.length > 0x2000000) throw new Error('Não há mais espaço na ROM.');
+    while (at + block.length > size) size *= 2; if (size !== d.length) { const big = new Uint8Array(size); big.set(d); this.setData(big); }
+    this.data.set(block, at); return at;
+  }
+  setEntrance(slot, level, e) { this.data[T_SECOND + slot] = level; e.forEach((v, i) => this.data[T_SECOND + (i + 1) * LEVELS + slot] = v); }
   // O jogo tem 10 músicas de fase, mas o cabeçalho aceita 16: as 6 que sobram tocam músicas dos mapas.
   extraMusic() {
     const IDS = [0x13, 0x14, 0x15, 0x19, 0x1A, 0x1B], SONGS = [3, 0x1C, 0x1E, 0x1D, 0x1B, 0x19], music = this.ptr(MUSIC_REF), songs = this.ptr(SONG_REF);
@@ -780,7 +790,7 @@ function loadLevel(d, into) {
   if (LEVEL_MAGIC.some((v, i) => d[i] !== v)) throw new Error('Este arquivo não é uma fase salva por este editor.');
   const parts = []; let p = LEVEL_MAGIC.length;
   while (p + 2 <= d.length && parts.length < 4) { const n = d[p] | d[p + 1] << 8; if (p + 2 + n > d.length) break; parts.push(d.slice(p + 2, p + 2 + n)); p += 2 + n; }
-  const ends = (b, objects) => { let q = objects ? HEADER : 1; while (q < b.length && b[q] !== 0xFF) { if (q + 3 >= b.length) return false; q += (objects ? !(b[q] & 0x60) && !(b[q + 1] & 0xF0) && !b[q + 2] : hasParam(b[q + 2])) ? 4 : 3; } return q === b.length - 1; };
+  const ends = (b, objects) => { let q = objects ? HEADER : 1; while (q < b.length && b[q] !== 0xFF) { if (q + 3 >= b.length) return false; q += objects ? itemLength(b[q], b[q + 1], b[q + 2]) : hasParam(b[q + 2]) ? 4 : 3; } return q === b.length - 1; };
   const [a, s, b, r] = parts; if (parts.length < 4 || p !== d.length || r.length !== 16 || !ends(a, true) || !ends(s, false) || b.length && !ends(b, true)) throw new Error('O arquivo da fase está incompleto ou estragado.');
   return { number: into.number, header: a.slice(0, HEADER), objects: parseObjects(a), spriteHeader: s[0], sprites: parseSprites(s), background: r[0], layer2: (r[1] | r[2] << 8 | r[3] << 16 | r[4] << 24) >>> 0,
     main: r.slice(5, 10), midway: r.slice(10, 14), midwayLevel: r[14] | r[15] << 8, objects2: b.length ? parseObjects(b) : null, header2: b.length ? b.slice(0, HEADER) : new Uint8Array(HEADER), entrances: structuredClone(into.entrances) };
@@ -867,9 +877,9 @@ class Renderer {
     this.start2 = l1.length + sprites.length; if (lv.objects2) { g.rom.set(l2, this.len + this.start2); this.view.setUint32(f.l2 + n * 4, BASE + this.len + this.start2, true); }
     const map = d => {        // posição de cada bloco nos bytes, na ordem da lista sem as saídas
       const l = { index: new Map(), touched: [] };
-      for (let p = HEADER; p < d.length && d[p] !== 0xFF; p += 3) {
+      for (let p = HEADER; p < d.length && d[p] !== 0xFF; p += itemLength(d[p], d[p + 1], d[p + 2])) {
         const ext = !(d[p] & 0x60) && !(d[p + 1] & 0xF0);
-        if (ext && d[p + 2] === 0) { p++; continue; }
+        if (ext && d[p + 2] === 0) continue;
         if (!(ext && d[p + 2] === 1)) { l.index.set(p, l.touched.length); l.touched.push(new Set()); }
       }
       return l;
@@ -877,7 +887,7 @@ class Renderer {
     this.wanted = n; this.target = null; this.seen = []; this.list1 = map(l1); this.list2 = map(l2);
   }
   // sempre sem sprites: não mudam os blocos, e alguns travam o carregamento
-  render(lv, layer2 = true, layer1 = true) {
+  render(lv, layer2 = true, layer1 = true, layer3 = false) {
     const g = this.g; this.load(lv, [lv.spriteHeader, 0xFF]); g.load(this.ready);
     g.onWrite = a => { if (this.target && a >= 0x2800 && a < 0x5E00) this.target.add(a); };
     try {
@@ -885,22 +895,43 @@ class Renderer {
       if (!g.runUntil(() => g.R8(G + 0x886) === 0x23, 90)) throw new Error('O jogo travou ao montar esta fase.');
       g.runFrames(3);
     } finally { g.onWrite = null; }
-    return this.compose(layer2, layer1);
+    return this.compose(layer2, layer1, layer3);
   }
-  compose(layer2, layer1 = true) {
+  compose(layer2, layer1 = true, layer3 = false) {
     const g = this.g, s = g.R32(STATE), mode = g.R16(s + 4), flags = g.R16(s + 0x1E), screens = clamp(g.R8(s + 0x1174), 1, 32), vertical = !!(flags & 1), vertical2 = !!(flags & 2);
-    const width = vertical ? 512 : screens * 256, height = vertical ? screens * 256 : 432, columns = width / 16, img = { width, height, screens, vertical, vertical2, columns, pixels: new Uint32Array(width * height) };
+    const width = vertical ? 512 : screens * 256, height = vertical ? screens * 256 : 432, columns = width / 16, img = { width, height, screens, vertical, vertical2, columns, pixels: new Uint32Array(width * height), used: new Set() };       // used = blocos 16x16 presentes nas duas camadas
     const pal = Uint32Array.from({ length: 256 }, (_, i) => color(g.R16(0x02012C00 + i * 2))); img.pixels.fill(pal[0]);
     const picture = g.R8(BASE + T_BACK + this.wanted) !== 0xFF, two = !picture && modeHasObjects2(mode), pages = Math.min(screens, (vertical ? 28 : 32) / (two ? 2 : 1));
+    const own = layer2 && picture && hasOwnPicture(this.file, this.wanted);     // imagem do hack: só existe na memória de vídeo
+    layer3 = layer3 && (g.R16(G + 0x830) & 0x800) !== 0 && (g.R8(s + 0x10F3) !== 0 || ownLayer3(this.file, this.wanted) >= 0); const order = g.R16(G + 0x83A) & 3;
+    if (layer3 && order === 3) this.layer3(img, pal, s);
     if (layer2 && picture)
       for (let y = 0; y < height / 16; y++) for (let x = 0; x < columns; x++) {
-        const o = (x >> 4 & 1) * 0x1B0 + y % 27 * 16 + (x & 15);
+        const o = (x >> 4 & 1) * 0x1B0 + y % 27 * 16 + (x & 15), row = y % 27, v = (row < 16 ? 0x0600C000 : 0x0600D000) + (x >> 4 & 1) * 0x800 + (row & 15) * 128 + (x & 15) * 4;
+        if (own) { this.block(img, pal, x * 16, y * 16, 0, [v, v + 64, v + 2, v + 66].map(a => g.R16(a))); continue; }
         this.block(img, pal, x * 16, y * 16, 0x080E0B58 + (g.R8(0x02001800 + o) | g.R8(0x02001C00 + o) << 8) * 8);
       }
     const cells = (l, cell) => l.touched.map(t => [...new Set([...t].filter(a => cell.has(a)).map(a => cell.get(a)))]);
+    if (layer3 && order === 2) this.layer3(img, pal, s);
     img.cells2 = two ? cells(this.list2, this.map(img, pal, mode, 0x080D9224, 0x080D9324, vertical2, s, pages, layer2)) : [];
     img.cells = cells(this.list1, this.map(img, pal, mode, 0x080D91A4, 0x080D92A4, vertical, s, pages, layer1));
+    if (layer3 && order < 2) this.layer3(img, pal, s);
     return img;
+  }
+  // camada 3 na posição em que aparece quando a fase começa
+  layer3(img, pal, s) {
+    const g = this.g, own = g.R8(s + 0x10F3) === 0, clear = (g.R16(G + 0x842) & 0xC8) === 0x48, left = g.R16(G + 0x8D4) - (own ? g.R16(G + 0x8C4) : 0), top = g.R16(G + 0x8D8) - (own ? g.R16(G + 0x8C8) : 0xF8), a = Math.min(g.R8(G + 0x895), 16), b = Math.min(g.R8(G + 0x896), 16);
+    const mix = (p, q) => { let o = 255 << 24; for (let i = 0; i < 24; i += 8) o |= Math.min(255, ((p >> i & 255) * a + (q >> i & 255) * b) / 16 | 0) << i; return o >>> 0; };
+    const tide = !own && g.R8(s + 0x10F3) < 3, above = -((top + 256 & 511) - 256);
+    for (let y = 0; y < img.height; y++) {
+      const row = y + top & 511; let e = 0; if (tide && y < above) continue;      // a água não dá a volta no mapa
+      for (let x = 0; x < img.width; x++) {
+        const col = x + left & 511; if (row < 16 && col < 256) continue;      // placar
+        if (x === 0 || !(col & 7)) e = g.R16(0x0600E000 + (row >> 8) * 0x1000 + (col >> 8) * 0x800 + (row >> 3 & 31) * 64 + (col >> 3 & 31) * 2);
+        const k = e & 0x400 ? 7 - (col & 7) : col & 7, j = e & 0x800 ? 7 - (row & 7) : row & 7, v = g.vram[0x4000 + (e & 0x3FF) * 32 + j * 4 + (k >> 1)] >> (k & 1) * 4 & 15; if (!v) continue;
+        const at = y * img.width + x, c = pal[(e >> 12) * 16 + v]; img.pixels[at] = clear ? mix(c, img.pixels[at]) : c;
+      }
+    }
   }
   map(img, pal, mode, loTab, hiTab, vertical, s, pages, draw) {
     const g = this.g, lo = g.R32(loTab + mode * 4), hi = g.R32(hiTab + mode * 4), cell = new Map();
@@ -909,7 +940,7 @@ class Renderer {
       for (let c = 0; c < (vertical ? 0x200 : 0x1B0); c++) {
         const t = g.R8(pl + c) | (g.R8(ph + c) & 1) << 8, x = vertical ? (c & 15) + (c >> 8) * 16 : n * 16 + (c & 15), y = vertical ? n * 16 + (c >> 4 & 15) : c >> 4;
         if (x * 16 >= img.width || y * 16 >= img.height) continue;
-        cell.set((pl & 0x3FFFF) + c, y * img.columns + x);
+        cell.set((pl & 0x3FFFF) + c, y * img.columns + x); img.used.add(t);
         if (!draw) continue;
         // os canos coloridos (133-139) trocam de cor a cada tela
         this.block(img, pal, x * 16, y * 16, t >= 0x133 && t <= 0x139 ? g.R32(0x080D9808 + (n & 3) * 4) + (t - 0x133) * 8 : g.R32(s + 0xE8 + t * 4));
@@ -917,10 +948,13 @@ class Renderer {
     }
     return cell;
   }
-  block(img, pal, x, y, def) {
+  // os 4 tiles 8x8 de um bloco, e os da imagem de fundo, na fase montada por último
+  words(tile) { const g = this.g, def = g.R32(g.R32(STATE) + 0xE8 + tile * 4); return [0, 2, 4, 6].map(q => g.R16(def + q)); }
+  backWords() { return Array.from({ length: 0x1000 }, (_, i) => this.g.R16(0x0600C000 + i * 2)); }
+  block(img, pal, x, y, def, words) {
     const g = this.g, vram = g.vram, px = img.pixels, w = img.width;
     for (let q = 0; q < 4; q++) {
-      const e = g.R16(def + q * 2), bank = (e >> 12) * 16, fx = e & 0x400 ? 7 : 0, fy = e & 0x800 ? 7 : 0, src = (e & 0x3FF) * 32, at = (y + (q & 1) * 8) * w + x + (q >> 1) * 8;
+      const e = words ? words[q] : g.R16(def + q * 2), bank = (e >> 12) * 16, fx = e & 0x400 ? 7 : 0, fy = e & 0x800 ? 7 : 0, src = (e & 0x3FF) * 32, at = (y + (q & 1) * 8) * w + x + (q >> 1) * 8;
       for (let j = 0; j < 8; j++) {
         const row = src + (j ^ fy) * 4, dst = at + j * w;
         for (let i = 0; i < 8; i++) { const k = i ^ fx, v = vram[row + (k >> 1)] >> (k & 1) * 4 & 15; if (v) px[dst + i] = pal[bank + v]; }
@@ -980,6 +1014,16 @@ class Renderer {
     return any ? { left, top, width, height, pixels } : null;
   }
 }
+// a ROM já recebeu um transplante? e a fase usa uma imagem de fundo trazida por ele?
+const hasTransplant = rom => rom.u32(0x1806C) === 0x47184B00;
+function hasOwnPicture(rom, n) {
+  if (!hasTransplant(rom)) return false;
+  let p = rom.ptr(rom.ptr(0x18070) - 1 - LEVELS * 4 + n * 4); if (p < 0) return false;
+  for (; rom.u32(p); p += 12) if (rom.u32(p + 4) === 0x0600C000) return true;
+  return false;
+}
+// registro da camada 3 trazida para a fase; -1 = não tem
+const ownLayer3 = (rom, n) => rom.u32(0x257E4) === 0x47184B00 ? rom.ptr(rom.ptr(0x257E8) - 1 - LEVELS * 4 + n * 4) : -1;
 const sceneKey = lv => [lv.header[2] % 16, lv.header[3] % 64, lv.header[4] % 16, lv.header[0] >> 5].join();
 
 // dentro do Worker: um pedido por vez, resposta com o mesmo número
@@ -988,8 +1032,8 @@ if (typeof document === 'undefined') {
   onmessage = e => {
     const { id, op, args } = e.data;
     try {
-      const out = op === 'open' ? (r = new Renderer(args[0]), true) : r[op](...args);
-      postMessage({ id, out }, out && out.pixels ? [out.pixels.buffer] : []);
+      const out = op === 'open' ? (r = new Renderer(args[0]), true) : op === 'transplant' ? transplant(...args, progress => postMessage({ id, progress })) : r[op](...args);
+      postMessage({ id, out }, out && out.pixels ? [out.pixels.buffer] : out && out.data ? [out.data.buffer] : []);
     } catch (err) { postMessage({ id, error: err.message }); }
   };
 }

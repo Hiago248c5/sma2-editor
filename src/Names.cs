@@ -49,6 +49,7 @@ namespace Sma2Editor
         {
             string s;
             if (num == 0) return Extended.TryGetValue(size, out s) ? Lang.T(s) : Lang.T("Bloco especial");
+            if (LevelObject.IsDirect(num)) return Lang.T("Bloco avulso, trazido pelo transplante");
             int kinds = LevelObject.KindBits(num);
             if (kinds != 0)
             {

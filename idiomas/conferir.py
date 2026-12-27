@@ -2,13 +2,13 @@
 import re, os, sys
 here = os.path.dirname(os.path.abspath(__file__)); rd = lambda *p: open(os.path.join(here, '..', *p), encoding='utf-8-sig').read()
 S = r'"((?:[^"\\]|\\.)*)"'; used = []
-for f in sorted(os.listdir(os.path.join(here, '..', 'src'))):
+for f in sorted(f for f in os.listdir(os.path.join(here, '..', 'src')) if f.endswith('.cs')):
     t = rd('src', f)
     if f == 'Names.cs':
         for a in re.findall(r'string\[\] (?:Sprites|Standard) = \((.*?)\)\.Split', t, re.S): used += ''.join(re.findall(S, a)).split('|')
         for a in re.findall(r'List\(' + S + r'\)', t): used += a.split('|')
         used += re.findall(r'\{0x[0-9A-F]+,' + S + r'\}', t)
-    for m in re.finditer(r'(?:\bT|\b(?:Add|Check)\(\w+|\bNewMenu\(menu|\bButton\(bar|\bCaption|\bDef|\bSearch|\bWarn|\bAsk|\bTry|\bTuple\.Create|\bAskFile\(new \w+\(\))(?:\(|, )', t):
+    for m in re.finditer(r'(?:\bT|\b(?:Add|Check)\(\w+|\bNewMenu\(menu|\bButton\(bar|\bCaption|\bDef|\bSearch|\bWarn|\bAsk|\bTry|\bTuple\.Create|\bMiss|\bAskFile\(new \w+\(\))(?:\(|, )', t):
         # todos os textos do primeiro argumento (e do segundo, em Ask)
         d, i, args = 0, m.end(), 1
         while i < len(t):
